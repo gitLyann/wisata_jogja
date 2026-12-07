@@ -1,0 +1,95 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import '../models/destination.dart';
+import '../models/review.dart';
+
+/// Akses Cloud Firestore: destinasi, ulasan, wishlist.
+class FirestoreService {
+  final FirebaseFirestore _db = FirebaseFirestore.instance;
+  static const Duration _timeout = Duration(seconds: 10);
+
+  CollectionReference<Map<String, dynamic>> get _dest => _db.collection('destinations');
+
+  String newId() => _dest.doc().id;
+
+  // ---------- Destinasi (CRUD) ----------
+  Future<List<Destination>> fetchDestinations() async {
+    final snap = await _dest.orderBy('name').get().timeout(_timeout);
+    return snap.docs
+        .map((d) => Destination.fromJson({...d.data(), 'id': d.id}))
+        .toList();
+  }
+
+  Future<Destination?> fetchDestination(String id) async {
+    final doc = await _dest.doc(id).get().timeout(_timeout);
+    if (!doc.exists) return null;
+    return Destination.fromJson({...doc.data()!, 'id': doc.id});
+  }
+
+  Future<void> saveDestination(Destination d) async {
+    await _dest.doc(d.id).set(d.toMap()).timeout(_timeout);
+  }
+
+  Future<void> deleteDestination(String id) async {
+    final reviews = await _dest.doc(id).collection('reviews').get().timeout(_timeout);
+    final batch = _db.batch();
+    for (final r in reviews.docs) {
+      batch.delete(r.reference);
+    }
+    batch.delete(_dest.doc(id));
+    await batch.commit().timeout(_timeout);
+  }
+
+  Future<void> seed(List<Destination> items) async {
+    final batch = _db.batch();
+    for (final d in items) {
+      batch.set(_dest.doc(d.id), d.toMap());
+    }
+    await batch.commit().timeout(_timeout);
+  }
+
+  // ---------- Ulasan ----------
+  Stream<List<Review>> reviewsStream(String destId) {
+    return _dest
+        .doc(destId)
+        .collection('reviews')
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((s) => s.docs.map((d) => Review.fromJson(d.data(), id: d.id)).toList());
+  }
+
+  Future<void> addReview(String destId, Review r) async {
+    await _dest.doc(destId).collection('reviews').add(r.toMap()).timeout(_timeout);
+    await _recalculateRating(destId);
+  }
+
+  Future<void> deleteReview(String destId, String reviewId) async {
+    await _dest.doc(destId).collection('reviews').doc(reviewId).delete().timeout(_timeout);
+    await _recalculateRating(destId);
+  }
+
+  Future<void> _recalculateRating(String destId) async {
+    final snap = await _dest.doc(destId).collection('reviews').get().timeout(_timeout);
+    final ratings =
+        snap.docs.map((d) => (d.data()['rating'] as num?)?.toDouble() ?? 0.0).toList();
+    final avg = ratings.isEmpty ? 0.0 : ratings.reduce((a, b) => a + b) / ratings.length;
+    await _dest.doc(destId).update({
+      'rating': double.parse(avg.toStringAsFixed(1)),
+      'reviewCount': ratings.length,
+    }).timeout(_timeout);
+  }
+
+  // ---------- Wishlist (tersimpan di dokumen users/{uid}) ----------
+  Future<Set<String>> fetchWishlist(String uid) async {
+    final doc = await _db.collection('users').doc(uid).get().timeout(_timeout);
+    final list = (doc.data()?['wishlist'] as List?) ?? [];
+    return list.map((e) => e.toString()).toSet();
+  }
+
+  Future<void> setWishlisted(String uid, String destId, bool add) async {
+    await _db.collection('users').doc(uid).set({
+      'wishlist': add
+          ? FieldValue.arrayUnion([destId])
+          : FieldValue.arrayRemove([destId]),
+    }, SetOptions(merge: true)).timeout(_timeout);
+  }
+}

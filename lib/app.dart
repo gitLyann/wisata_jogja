@@ -1,0 +1,54 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'config/app_routes.dart';
+import 'config/app_theme.dart';
+import 'providers/auth_provider.dart';
+import 'providers/settings_provider.dart';
+import 'screens/detail_screen.dart';
+import 'screens/form_screen.dart';
+import 'screens/home_screen.dart';
+import 'screens/login_screen.dart';
+import 'screens/profile_screen.dart';
+import 'screens/register_screen.dart';
+import 'screens/settings_screen.dart';
+import 'screens/splash_screen.dart';
+import 'screens/wishlist_screen.dart';
+
+class WisataJogjaApp extends StatelessWidget {
+  const WisataJogjaApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<SettingsProvider>();
+    return MaterialApp(
+      title: 'WisataJogja',
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(Brightness.light),
+      darkTheme: buildTheme(Brightness.dark),
+      themeMode: settings.themeMode,
+      initialRoute: AppRoutes.root,
+      routes: {
+        AppRoutes.root: (_) => const AuthGate(),
+        AppRoutes.register: (_) => const RegisterScreen(),
+        AppRoutes.detail: (_) => const DetailScreen(),
+        AppRoutes.wishlist: (_) => const WishlistScreen(),
+        AppRoutes.form: (_) => const FormScreen(),
+        AppRoutes.profile: (_) => const ProfileScreen(),
+        AppRoutes.settings: (_) => const SettingsScreen(),
+      },
+    );
+  }
+}
+
+/// Menentukan halaman awal berdasarkan status login Firebase.
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+    if (!auth.initialized) return const SplashScreen();
+    if (auth.user == null) return const LoginScreen();
+    return const HomeScreen();
+  }
+}

@@ -1,0 +1,12 @@
+/// Daftar named route aplikasi.
+class AppRoutes {
+  AppRoutes._();
+
+  static const String root = '/'; // AuthGate -> Login atau Home
+  static const String register = '/register';
+  static const String detail = '/detail';
+  static const String wishlist = '/wishlist';
+  static const String form = '/form';
+  static const String profile = '/profile';
+  static const String settings = '/settings';
+}

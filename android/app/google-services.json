@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "544589954671",
+    "project_id": "wisata-jogja-c60af",
+    "storage_bucket": "wisata-jogja-c60af.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:544589954671:android:289dfef3efad3109b5579a",
+        "android_client_info": {
+          "package_name": "com.kelompok1.wisata_jogja"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC0WpqubrSg4I3M3KOG0JXLNWeo1ZP3uUE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
