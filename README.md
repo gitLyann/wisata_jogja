@@ -16,6 +16,7 @@ Panduan destinasi wisata di Yogyakarta. Proyek Akhir **TIN6145 - Pengembangan Ap
 - **Cuaca lokasi wisata** dari REST API Open-Meteo (cuaca saat ini + prakiraan 3 hari dengan keterangan teks & peluang hujan; loading, error, timeout, HTTPS)
 - **Cari lokasi berdasarkan nama tempat** (REST API Nominatim/OpenStreetMap), koordinat terisi otomatis
 - **Urutkan** (nama, rating tertinggi, harga termurah) dan **filter harga** (gratis / rentang harga)
+- **Lupa kata sandi** (tautan reset lewat email dari Firebase) dan **Ubah kata sandi** di Profil
 - **Role admin / user** (admin mengelola destinasi & event; user melihat, mengulas, wishlist)
 - **Destinasi terdekat** otomatis dari GPS (geolocator, rumus Haversine) dan **peta interaktif** OpenStreetMap (flutter_map)
 - **Rencana perjalanan 1-3 hari** (susun & urutkan destinasi per hari, perkiraan biaya tiket)
@@ -78,6 +79,12 @@ Saat pertama dibuka: daftar akun baru -> di beranda tekan **"Isi data contoh"** 
 - Layar "Setup Firebase diperlukan" muncul: langkah 3 belum dijalankan.
 - Cuaca/gambar tidak muncul: pastikan emulator punya internet. Untuk build **release** tambahkan `<uses-permission android:name="android.permission.INTERNET"/>` di `android/app/src/main/AndroidManifest.xml` (build debug sudah otomatis).
 - Pengujian unit: `flutter test`
+
+## Lupa & ubah kata sandi
+- **Lupa kata sandi** (halaman login): pengguna mengisi email, Firebase Authentication mengirim email berisi tautan reset. Pengguna membuat sandi baru lewat halaman web Firebase, lalu masuk lagi. Sandi lama tidak diperlukan.
+- **Ubah kata sandi** (Profil): untuk pengguna yang sudah login, wajib memasukkan sandi lama (re-autentikasi). Tersedia tombol "Lupa sandi lama? Kirim tautan reset" yang memakai alur yang sama.
+- Keamanan: sandi tidak pernah dikirim, ditampilkan, atau disimpan di aplikasi/Firestore (Firebase hanya menyimpan hash). Pesan hasil reset dibuat netral agar email terdaftar tidak bisa ditebak, dan tombol kirim dikunci 60 detik.
+- Pengaturan: Firebase Console -> Authentication -> Templates -> Password reset (bahasa & nama pengirim). Email bisa masuk folder Spam.
 
 ## Role admin
 - Setiap akun baru otomatis berperan `user`. Admin ditentukan **manual** lewat Firebase Console:

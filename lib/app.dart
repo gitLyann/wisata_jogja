@@ -4,6 +4,7 @@ import 'config/app_routes.dart';
 import 'config/app_theme.dart';
 import 'providers/auth_provider.dart';
 import 'providers/settings_provider.dart';
+import 'screens/change_password_screen.dart';
 import 'screens/detail_screen.dart';
 import 'screens/event_form_screen.dart';
 import 'screens/events_screen.dart';
@@ -11,6 +12,7 @@ import 'screens/itinerary_editor_screen.dart';
 import 'screens/itinerary_list_screen.dart';
 import 'screens/map_screen.dart';
 import 'screens/form_screen.dart';
+import 'screens/forgot_password_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/profile_screen.dart';
@@ -35,6 +37,8 @@ class WisataJogjaApp extends StatelessWidget {
       routes: {
         AppRoutes.root: (_) => const AuthGate(),
         AppRoutes.register: (_) => const RegisterScreen(),
+        AppRoutes.forgotPassword: (_) => const ForgotPasswordScreen(),
+        AppRoutes.changePassword: (_) => const ChangePasswordScreen(),
         AppRoutes.detail: (_) => const DetailScreen(),
         AppRoutes.wishlist: (_) => const WishlistScreen(),
         AppRoutes.form: (_) => const FormScreen(),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../config/app_routes.dart';
 import '../providers/auth_provider.dart';
 import '../providers/destination_provider.dart';
 import '../utils/dialogs.dart';
@@ -125,6 +126,12 @@ class ProfileScreen extends StatelessWidget {
                     onPressed: () => _edit(context),
                     icon: const Icon(Icons.edit),
                     label: const Text('Ubah profil'),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: () => Navigator.pushNamed(context, AppRoutes.changePassword),
+                    icon: const Icon(Icons.password),
+                    label: const Text('Ubah kata sandi'),
                   ),
                   const SizedBox(height: 8),
                   OutlinedButton.icon(

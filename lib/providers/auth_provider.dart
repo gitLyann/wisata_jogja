@@ -111,6 +111,49 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Kirim email reset sandi. Mengembalikan null bila sukses, atau pesan error.
+  /// Email yang tidak terdaftar sengaja diperlakukan sama dengan sukses
+  /// (pesan netral) agar daftar email pengguna tidak bisa ditebak.
+  Future<String?> sendPasswordReset(String email) async {
+    try {
+      await _service.sendPasswordReset(email);
+      return null;
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'user-not-found') return null;
+      return _mapError(e.code);
+    } catch (e) {
+      return 'Terjadi kesalahan: $e';
+    }
+  }
+
+  /// Ubah sandi (pengguna login). Mengembalikan null bila sukses, atau pesan error.
+  Future<String?> changePassword(String currentPassword, String newPassword) async {
+    try {
+      await _service.changePassword(
+          currentPassword: currentPassword, newPassword: newPassword);
+      return null;
+    } on FirebaseAuthException catch (e) {
+      switch (e.code) {
+        case 'wrong-password':
+        case 'invalid-credential':
+        case 'invalid-login-credentials':
+          return 'Kata sandi lama salah.';
+        case 'weak-password':
+          return 'Kata sandi baru terlalu lemah (min. 6 karakter).';
+        case 'requires-recent-login':
+          return 'Sesi sudah terlalu lama. Silakan keluar lalu masuk kembali.';
+        case 'network-request-failed':
+          return 'Tidak ada koneksi internet.';
+        case 'too-many-requests':
+          return 'Terlalu banyak percobaan. Coba lagi nanti.';
+        default:
+          return 'Gagal mengubah sandi (${e.code}).';
+      }
+    } catch (e) {
+      return 'Terjadi kesalahan: $e';
+    }
+  }
+
   String _mapError(String code) {
     switch (code) {
       case 'invalid-email':

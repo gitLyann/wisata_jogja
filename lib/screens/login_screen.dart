@@ -107,6 +107,17 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             ),
                           ),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: () => Navigator.pushNamed(
+                                context,
+                                AppRoutes.forgotPassword,
+                                arguments: _emailCtrl.text.trim(),
+                              ),
+                              child: const Text('Lupa kata sandi?'),
+                            ),
+                          ),
                           CheckboxListTile(
                             contentPadding: EdgeInsets.zero,
                             controlAffinity: ListTileControlAffinity.leading,

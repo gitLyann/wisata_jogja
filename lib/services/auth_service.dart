@@ -36,6 +36,26 @@ class AuthService {
 
   Future<void> logout() => _auth.signOut();
 
+  /// Mengirim email berisi tautan reset sandi (dikirim oleh Firebase).
+  Future<void> sendPasswordReset(String email) async {
+    await _auth.sendPasswordResetEmail(email: email.trim());
+  }
+
+  /// Ubah sandi untuk pengguna yang sedang login (wajib verifikasi sandi lama).
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final user = _auth.currentUser;
+    final email = user?.email;
+    if (user == null || email == null) {
+      throw FirebaseAuthException(code: 'no-current-user');
+    }
+    final credential = EmailAuthProvider.credential(email: email, password: currentPassword);
+    await user.reauthenticateWithCredential(credential);
+    await user.updatePassword(newPassword);
+  }
+
   Future<AppUser?> fetchProfile(String uid) async {
     final doc = await _db.collection('users').doc(uid).get();
     final data = doc.data();
