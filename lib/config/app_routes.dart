@@ -9,4 +9,9 @@ class AppRoutes {
   static const String form = '/form';
   static const String profile = '/profile';
   static const String settings = '/settings';
+  static const String map = '/map';
+  static const String itineraries = '/itineraries';
+  static const String itineraryEdit = '/itinerary-edit';
+  static const String events = '/events';
+  static const String eventForm = '/event-form';
 }

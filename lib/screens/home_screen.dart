@@ -37,7 +37,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _load() async {
     final dest = context.read<DestinationProvider>();
-    final uid = context.read<AuthProvider>().user?.uid;
+    final auth = context.read<AuthProvider>();
+    final uid = auth.user?.uid;
+    await auth.refreshProfile(); // memperbarui role (mis. baru dijadikan admin)
     await dest.load();
     if (uid != null) await dest.loadWishlist(uid);
   }
@@ -76,6 +78,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final p = context.watch<DestinationProvider>();
     final settings = context.watch<SettingsProvider>();
+    final isAdmin = context.watch<AuthProvider>().isAdmin;
 
     return Scaffold(
       appBar: AppBar(
@@ -103,11 +106,13 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
       drawer: const AppDrawer(),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openForm,
-        icon: const Icon(Icons.add_location_alt),
-        label: const Text('Tambah'),
-      ),
+      floatingActionButton: isAdmin
+          ? FloatingActionButton.extended(
+              onPressed: _openForm,
+              icon: const Icon(Icons.add_location_alt),
+              label: const Text('Tambah'),
+            )
+          : null,
       body: SafeArea(
         child: Column(
           children: [
@@ -197,6 +202,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildBody(DestinationProvider p, SettingsProvider settings) {
+    final isAdmin = context.read<AuthProvider>().isAdmin;
     if (p.loading && p.items.isEmpty) {
       return const LoadingView(message: 'Memuat destinasi...');
     }
@@ -208,9 +214,11 @@ class _HomeScreenState extends State<HomeScreen> {
       return EmptyView(
         icon: Icons.map_outlined,
         message: p.items.isEmpty
-            ? 'Belum ada destinasi. Tambahkan sendiri atau isi dengan data contoh.'
+            ? (isAdmin
+                ? 'Belum ada destinasi. Tambahkan sendiri atau isi dengan data contoh.'
+                : 'Belum ada destinasi. Hubungi admin untuk menambahkan data.')
             : 'Tidak ada destinasi yang cocok.',
-        action: p.items.isEmpty
+        action: (p.items.isEmpty && isAdmin)
             ? FilledButton.icon(
                 onPressed: _seed,
                 icon: const Icon(Icons.download),
@@ -243,6 +251,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   isFavorite: p.isWishlisted(d.id),
                   onTap: () => _openDetail(d),
                   onFavorite: () => _toggleFav(d),
+                  distanceLabel: p.distanceLabel(d),
                 );
               },
             )
@@ -258,6 +267,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     return DestinationListTile(
                       destination: d,
                       onTap: () => _openDetail(d),
+                      distanceLabel: p.distanceLabel(d),
                       trailing: IconButton(
                         tooltip: 'Ingin dikunjungi',
                         icon: Icon(p.isWishlisted(d.id) ? Icons.bookmark : Icons.bookmark_border),

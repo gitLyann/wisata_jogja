@@ -8,12 +8,14 @@ class DestinationListTile extends StatelessWidget {
   final Destination destination;
   final VoidCallback onTap;
   final Widget? trailing;
+  final String? distanceLabel;
 
   const DestinationListTile({
     super.key,
     required this.destination,
     required this.onTap,
     this.trailing,
+    this.distanceLabel,
   });
 
   @override
@@ -54,6 +56,11 @@ class DestinationListTile extends StatelessWidget {
                               style: theme.textTheme.bodySmall),
                         ]),
                         Text(formatRupiah(d.ticketPrice), style: theme.textTheme.bodySmall),
+                        if (distanceLabel != null)
+                          Row(mainAxisSize: MainAxisSize.min, children: [
+                            const Icon(Icons.near_me, size: 14),
+                            Text(' $distanceLabel', style: theme.textTheme.bodySmall),
+                          ]),
                       ],
                     ),
                   ],

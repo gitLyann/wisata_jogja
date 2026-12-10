@@ -1,4 +1,5 @@
 import '../models/destination.dart';
+import '../models/event_item.dart';
 
 /// Data contoh destinasi Yogyakarta (harga tiket hanya perkiraan).
 /// ID tetap, sehingga menekan "Isi data contoh" berulang kali tidak menggandakan data.
@@ -50,6 +51,40 @@ class SeedData {
       d('gudeg', 'Gudeg Wijilan', 'Kuliner',
           'Sentra gudeg khas Yogyakarta dengan cita rasa manis, lengkap dengan krecek dan ayam kampung.',
           'Jl. Wijilan, Panembahan, Kraton', -7.8050, 110.3650, 0),
+    ];
+  }
+}
+
+/// Data contoh event (tanggal dihitung dari hari ini; isi hanya contoh).
+class SeedEvents {
+  SeedEvents._();
+
+  static List<EventItem> build(String uid) {
+    final now = DateTime.now();
+    int day(int offset) =>
+        DateTime(now.year, now.month, now.day + offset).millisecondsSinceEpoch;
+    EventItem e(String id, String title, String loc, String desc, int start, int end) =>
+        EventItem(
+          id: 'seed_$id',
+          title: title,
+          location: loc,
+          description: desc,
+          startAt: start,
+          endAt: end,
+          createdBy: uid,
+          createdAt: now.millisecondsSinceEpoch,
+        );
+
+    return [
+      e('wayang', 'Pentas Wayang Kulit (contoh)', 'Keraton Yogyakarta',
+          'Data contoh. Pertunjukan wayang kulit dengan dalang dan gamelan.', day(7), 0),
+      e('batik', 'Pameran Batik dan Kerajinan (contoh)', 'Kawasan Malioboro',
+          'Data contoh. Pameran batik, tenun, dan kerajinan perak dari pengrajin lokal.',
+          day(14), day(17)),
+      e('gamelan', 'Festival Gamelan (contoh)', 'Taman Budaya Yogyakarta',
+          'Data contoh. Penampilan komunitas gamelan dari berbagai daerah.', day(30), day(31)),
+      e('pasar', 'Pasar Malam Rakyat (contoh)', 'Alun-alun Yogyakarta',
+          'Data contoh event yang sudah lewat.', day(-10), day(-8)),
     ];
   }
 }

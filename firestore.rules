@@ -1,11 +1,52 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+
+    function signedIn() {
+      return request.auth != null;
     }
-    match /destinations/{doc=**} {
-      allow read, write: if request.auth != null;
+
+    // Admin = dokumen users/{uid} memiliki field role == 'admin'
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'user') == 'admin';
+    }
+
+    // Profil pengguna (role tidak boleh diubah sendiri)
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.get('role', 'user') == 'user';
+      allow update: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.get('role', 'user') == resource.data.get('role', 'user');
+
+      // Rencana perjalanan milik pengguna
+      match /itineraries/{itineraryId} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
+    // Destinasi: semua pengguna login boleh membaca; hanya admin menulis.
+    // Pengguna biasa hanya boleh memperbarui rating & reviewCount (setelah memberi ulasan).
+    match /destinations/{destId} {
+      allow read: if signedIn();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+                    || (signedIn() && request.resource.data.diff(resource.data)
+                          .affectedKeys().hasOnly(['rating', 'reviewCount']));
+
+      match /reviews/{reviewId} {
+        allow read: if signedIn();
+        allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+        allow delete: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      }
+    }
+
+    // Event & budaya: baca semua pengguna login, tulis hanya admin
+    match /events/{eventId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
     }
   }
 }

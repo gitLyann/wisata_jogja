@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/destination.dart';
+import '../models/event_item.dart';
+import '../models/itinerary.dart';
 import '../models/review.dart';
 import '../models/wishlist_item.dart';
 
@@ -116,5 +118,51 @@ class FirestoreService {
       'wishlistItems': {destId: FieldValue.delete()},
       'wishlist': FieldValue.arrayRemove([destId]),
     }, SetOptions(merge: true)).timeout(_timeout);
+  }
+
+  // ---------- Event / Budaya (koleksi `events`) ----------
+  CollectionReference<Map<String, dynamic>> get _events => _db.collection('events');
+
+  String newEventId() => _events.doc().id;
+
+  Future<List<EventItem>> fetchEvents() async {
+    final snap = await _events.orderBy('startAt').get().timeout(_timeout);
+    return snap.docs.map((d) => EventItem.fromJson(d.data(), id: d.id)).toList();
+  }
+
+  Future<void> saveEvent(EventItem e) async {
+    await _events.doc(e.id).set(e.toMap()).timeout(_timeout);
+  }
+
+  Future<void> deleteEvent(String id) async {
+    await _events.doc(id).delete().timeout(_timeout);
+  }
+
+  Future<void> seedEvents(List<EventItem> items) async {
+    final batch = _db.batch();
+    for (final e in items) {
+      batch.set(_events.doc(e.id), e.toMap());
+    }
+    await batch.commit().timeout(_timeout);
+  }
+
+  // ---------- Rencana perjalanan (users/{uid}/itineraries) ----------
+  CollectionReference<Map<String, dynamic>> _itineraries(String uid) =>
+      _db.collection('users').doc(uid).collection('itineraries');
+
+  String newItineraryId(String uid) => _itineraries(uid).doc().id;
+
+  Future<List<Itinerary>> fetchItineraries(String uid) async {
+    final snap =
+        await _itineraries(uid).orderBy('createdAt', descending: true).get().timeout(_timeout);
+    return snap.docs.map((d) => Itinerary.fromJson(d.data(), id: d.id)).toList();
+  }
+
+  Future<void> saveItinerary(String uid, Itinerary it) async {
+    await _itineraries(uid).doc(it.id).set(it.toMap()).timeout(_timeout);
+  }
+
+  Future<void> deleteItinerary(String uid, String id) async {
+    await _itineraries(uid).doc(id).delete().timeout(_timeout);
   }
 }

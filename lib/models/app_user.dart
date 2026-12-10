@@ -4,6 +4,7 @@ class AppUser {
   final String name;
   final String email;
   final String phone;
+  final String role; // 'user' atau 'admin'
   final int createdAt;
 
   const AppUser({
@@ -11,8 +12,11 @@ class AppUser {
     required this.name,
     required this.email,
     this.phone = '',
+    this.role = 'user',
     required this.createdAt,
   });
+
+  bool get isAdmin => role == 'admin';
 
   factory AppUser.fromMap(Map<String, dynamic> m, {required String uid}) {
     return AppUser(
@@ -20,6 +24,7 @@ class AppUser {
       name: m['name']?.toString() ?? '',
       email: m['email']?.toString() ?? '',
       phone: m['phone']?.toString() ?? '',
+      role: m['role']?.toString() ?? 'user',
       createdAt: (m['createdAt'] as num?)?.toInt() ?? 0,
     );
   }
@@ -28,6 +33,7 @@ class AppUser {
         'name': name,
         'email': email,
         'phone': phone,
+        'role': role,
         'createdAt': createdAt,
       };
 }

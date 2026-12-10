@@ -5,10 +5,11 @@ import '../models/review.dart';
 import '../models/wishlist_item.dart';
 import '../services/firestore_service.dart';
 import '../services/local_db_service.dart';
+import '../services/location_service.dart';
 import '../services/prefs_service.dart';
 import '../utils/helpers.dart';
 
-enum SortOption { nameAsc, ratingDesc, priceAsc }
+enum SortOption { nameAsc, ratingDesc, priceAsc, nearest }
 
 enum PriceFilter { all, free, upTo15k, from15kTo50k, above50k }
 
@@ -21,6 +22,8 @@ extension SortOptionLabel on SortOption {
         return 'Rating tertinggi';
       case SortOption.priceAsc:
         return 'Harga termurah';
+      case SortOption.nearest:
+        return 'Terdekat dari saya';
     }
   }
 }
@@ -84,6 +87,13 @@ class DestinationProvider extends ChangeNotifier {
   SortOption _sort = SortOption.nameAsc;
   PriceFilter _price = PriceFilter.all;
 
+  // Lokasi pengguna (GPS) untuk fitur "terdekat"
+  final LocationService _location = LocationService();
+  double? _myLat;
+  double? _myLon;
+  bool _locating = false;
+  String? _locationError;
+
   List<Destination> get items => _items;
   bool get loading => _loading;
   bool get usingCache => _usingCache;
@@ -93,6 +103,47 @@ class DestinationProvider extends ChangeNotifier {
   PriceFilter get priceFilter => _price;
   bool get hasActiveFilter => _sort != SortOption.nameAsc || _price != PriceFilter.all;
   int get wishlistCount => _wishlist.length;
+
+  bool get hasLocation => _myLat != null && _myLon != null;
+  double? get myLat => _myLat;
+  double? get myLon => _myLon;
+  bool get locating => _locating;
+  String? get locationError => _locationError;
+
+  double? distanceKmTo(Destination d) {
+    if (!hasLocation) return null;
+    return distanceKm(_myLat!, _myLon!, d.latitude, d.longitude);
+  }
+
+  String? distanceLabel(Destination d) {
+    final km = distanceKmTo(d);
+    return km == null ? null : formatDistance(km);
+  }
+
+  /// Membaca lokasi GPS. Mengembalikan true bila berhasil.
+  Future<bool> locateMe() async {
+    _locating = true;
+    _locationError = null;
+    notifyListeners();
+    try {
+      final loc = await _location.getCurrent();
+      _myLat = loc.latitude;
+      _myLon = loc.longitude;
+      return true;
+    } catch (e) {
+      _locationError = friendlyError(e);
+      return false;
+    } finally {
+      _locating = false;
+      notifyListeners();
+    }
+  }
+
+  /// Ambil lokasi lalu urutkan dari yang terdekat.
+  Future<void> selectNearest() async {
+    final ok = await locateMe();
+    if (ok) setSort(SortOption.nearest);
+  }
 
   List<Destination> get filtered {
     final q = _query.trim().toLowerCase();
@@ -121,6 +172,13 @@ class DestinationProvider extends ChangeNotifier {
           final c = a.ticketPrice.compareTo(b.ticketPrice);
           return c != 0 ? c : a.name.compareTo(b.name);
         });
+        break;
+      case SortOption.nearest:
+        if (hasLocation) {
+          list.sort((a, b) => distanceKmTo(a)!.compareTo(distanceKmTo(b)!));
+        } else {
+          list.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+        }
         break;
     }
     return list;
@@ -321,6 +379,9 @@ class DestinationProvider extends ChangeNotifier {
     _category = 'Semua';
     _sort = SortOption.nameAsc;
     _price = PriceFilter.all;
+    _myLat = null;
+    _myLon = null;
+    _locationError = null;
     notifyListeners();
   }
 

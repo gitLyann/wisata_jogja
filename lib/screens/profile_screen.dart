@@ -101,6 +101,11 @@ class ProfileScreen extends StatelessWidget {
                     child: Column(
                       children: [
                         ListTile(
+                          leading: const Icon(Icons.verified_user_outlined),
+                          title: const Text('Peran'),
+                          subtitle: Text(auth.isAdmin ? 'Admin' : 'Pengguna'),
+                        ),
+                        ListTile(
                           leading: const Icon(Icons.phone),
                           title: const Text('No. telepon'),
                           subtitle: Text((auth.profile?.phone ?? '').isEmpty

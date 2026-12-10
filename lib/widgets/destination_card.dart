@@ -9,6 +9,7 @@ class DestinationCard extends StatelessWidget {
   final bool isFavorite;
   final VoidCallback onTap;
   final VoidCallback onFavorite;
+  final String? distanceLabel;
 
   const DestinationCard({
     super.key,
@@ -16,6 +17,7 @@ class DestinationCard extends StatelessWidget {
     required this.isFavorite,
     required this.onTap,
     required this.onFavorite,
+    this.distanceLabel,
   });
 
   @override
@@ -51,6 +53,27 @@ class DestinationCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (distanceLabel != null)
+                    Positioned(
+                      right: 6,
+                      bottom: 6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.black54,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.near_me, size: 12, color: Colors.white),
+                            const SizedBox(width: 3),
+                            Text(distanceLabel!,
+                                style: const TextStyle(color: Colors.white, fontSize: 11)),
+                          ],
+                        ),
+                      ),
+                    ),
                   Positioned(
                     left: 6,
                     bottom: 6,

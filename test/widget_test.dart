@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wisata_jogja/models/app_user.dart';
 import 'package:wisata_jogja/models/destination.dart';
+import 'package:wisata_jogja/models/itinerary.dart';
 import 'package:wisata_jogja/models/weather.dart';
 import 'package:wisata_jogja/models/wishlist_item.dart';
 import 'package:wisata_jogja/providers/destination_provider.dart';
@@ -71,5 +73,40 @@ void main() {
       daily: [],
     );
     expect(weatherAdvice(sunny).contains('cerah'), isTrue);
+  });
+
+  test('distanceKm Haversine (Prambanan - Keraton sekitar 15 km)', () {
+    final km = distanceKm(-7.7520, 110.4915, -7.8053, 110.3642);
+    expect(km, greaterThan(13));
+    expect(km, lessThan(17));
+    expect(distanceKm(-7.8, 110.3, -7.8, 110.3), closeTo(0, 0.001));
+  });
+
+  test('formatDistance', () {
+    expect(formatDistance(0.85), '850 m');
+    expect(formatDistance(12.34), '12.3 km');
+  });
+
+  test('Itinerary toMap <-> fromJson', () {
+    const it = Itinerary(
+      id: 'i1',
+      title: 'Liburan',
+      days: 2,
+      plan: {
+        1: ['a', 'b'],
+        2: ['c']
+      },
+    );
+    final back = Itinerary.fromJson(it.toMap(), id: 'i1');
+    expect(back.days, 2);
+    expect(back.itemsOfDay(1), ['a', 'b']);
+    expect(back.totalItems, 3);
+  });
+
+  test('AppUser role', () {
+    final u = AppUser.fromMap({'name': 'A', 'role': 'admin'}, uid: 'x');
+    expect(u.isAdmin, isTrue);
+    final v = AppUser.fromMap({'name': 'B'}, uid: 'y');
+    expect(v.isAdmin, isFalse);
   });
 }

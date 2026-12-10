@@ -8,6 +8,7 @@ import '../utils/dialogs.dart';
 import '../utils/helpers.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/location_search_sheet.dart';
+import '../widgets/state_views.dart';
 
 /// Tambah / ubah destinasi. Argumen opsional: Destination (mode ubah).
 /// Mengembalikan Destination yang disimpan lewat Navigator.pop.
@@ -215,6 +216,16 @@ class _FormScreenState extends State<FormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isAdmin = context.watch<AuthProvider>().isAdmin;
+    if (!isAdmin) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Akses ditolak')),
+        body: const EmptyView(
+          icon: Icons.lock_outline,
+          message: 'Hanya admin yang dapat menambah atau mengubah destinasi.',
+        ),
+      );
+    }
     final isEdit = _editing != null;
     return Scaffold(
       appBar: AppBar(title: Text(isEdit ? 'Ubah Destinasi' : 'Tambah Destinasi')),

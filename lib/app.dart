@@ -5,6 +5,11 @@ import 'config/app_theme.dart';
 import 'providers/auth_provider.dart';
 import 'providers/settings_provider.dart';
 import 'screens/detail_screen.dart';
+import 'screens/event_form_screen.dart';
+import 'screens/events_screen.dart';
+import 'screens/itinerary_editor_screen.dart';
+import 'screens/itinerary_list_screen.dart';
+import 'screens/map_screen.dart';
 import 'screens/form_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
@@ -35,6 +40,11 @@ class WisataJogjaApp extends StatelessWidget {
         AppRoutes.form: (_) => const FormScreen(),
         AppRoutes.profile: (_) => const ProfileScreen(),
         AppRoutes.settings: (_) => const SettingsScreen(),
+        AppRoutes.map: (_) => const MapScreen(),
+        AppRoutes.itineraries: (_) => const ItineraryListScreen(),
+        AppRoutes.itineraryEdit: (_) => const ItineraryEditorScreen(),
+        AppRoutes.events: (_) => const EventsScreen(),
+        AppRoutes.eventForm: (_) => const EventFormScreen(),
       },
     );
   }

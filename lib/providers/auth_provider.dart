@@ -23,6 +23,7 @@ class AuthProvider extends ChangeNotifier {
   bool get initialized => _initialized;
   bool get loading => _loading;
   String? get error => _error;
+  bool get isAdmin => _profile?.isAdmin ?? false;
 
   String get displayName {
     final n = _profile?.name ?? _user?.displayName;

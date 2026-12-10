@@ -17,39 +17,61 @@ class AppDrawer extends StatelessWidget {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final name = auth.displayName;
+    final email = auth.user?.email ?? '';
     return Drawer(
       child: SafeArea(
         child: Column(
           children: [
-            UserAccountsDrawerHeader(
-              accountName: Text(name),
-              accountEmail: Text(auth.user?.email ?? ''),
-              currentAccountPicture: CircleAvatar(
-                child: Text(name.isNotEmpty ? name[0].toUpperCase() : '?',
-                    style: const TextStyle(fontSize: 24)),
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.zero,
+                children: [
+                  UserAccountsDrawerHeader(
+                    accountName: Text(auth.isAdmin ? '$name (Admin)' : name),
+                    accountEmail: Text(email),
+                    currentAccountPicture: CircleAvatar(
+                      child: Text(name.isNotEmpty ? name[0].toUpperCase() : '?',
+                          style: const TextStyle(fontSize: 24)),
+                    ),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.home),
+                    title: const Text('Beranda'),
+                    onTap: () => Navigator.pop(context),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.map),
+                    title: const Text('Peta Destinasi'),
+                    onTap: () => _go(context, AppRoutes.map),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.event),
+                    title: const Text('Event & Budaya'),
+                    onTap: () => _go(context, AppRoutes.events),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.route),
+                    title: const Text('Rencana Perjalanan'),
+                    onTap: () => _go(context, AppRoutes.itineraries),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.bookmark),
+                    title: const Text('Ingin Dikunjungi'),
+                    onTap: () => _go(context, AppRoutes.wishlist),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.person),
+                    title: const Text('Profil'),
+                    onTap: () => _go(context, AppRoutes.profile),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.settings),
+                    title: const Text('Pengaturan'),
+                    onTap: () => _go(context, AppRoutes.settings),
+                  ),
+                ],
               ),
             ),
-            ListTile(
-              leading: const Icon(Icons.home),
-              title: const Text('Beranda'),
-              onTap: () => Navigator.pop(context),
-            ),
-            ListTile(
-              leading: const Icon(Icons.bookmark),
-              title: const Text('Ingin Dikunjungi'),
-              onTap: () => _go(context, AppRoutes.wishlist),
-            ),
-            ListTile(
-              leading: const Icon(Icons.person),
-              title: const Text('Profil'),
-              onTap: () => _go(context, AppRoutes.profile),
-            ),
-            ListTile(
-              leading: const Icon(Icons.settings),
-              title: const Text('Pengaturan'),
-              onTap: () => _go(context, AppRoutes.settings),
-            ),
-            const Spacer(),
             const Divider(height: 1),
             ListTile(
               leading: const Icon(Icons.logout),

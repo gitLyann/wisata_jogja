@@ -16,6 +16,10 @@ Panduan destinasi wisata di Yogyakarta. Proyek Akhir **TIN6145 - Pengembangan Ap
 - **Cuaca lokasi wisata** dari REST API Open-Meteo (cuaca saat ini + prakiraan 3 hari dengan keterangan teks & peluang hujan; loading, error, timeout, HTTPS)
 - **Cari lokasi berdasarkan nama tempat** (REST API Nominatim/OpenStreetMap), koordinat terisi otomatis
 - **Urutkan** (nama, rating tertinggi, harga termurah) dan **filter harga** (gratis / rentang harga)
+- **Role admin / user** (admin mengelola destinasi & event; user melihat, mengulas, wishlist)
+- **Destinasi terdekat** otomatis dari GPS (geolocator, rumus Haversine) dan **peta interaktif** OpenStreetMap (flutter_map)
+- **Rencana perjalanan 1-3 hari** (susun & urutkan destinasi per hari, perkiraan biaya tiket)
+- **Event & Budaya** (koleksi Firestore, dikelola admin)
 - Tombol **Buka di Google Maps** di halaman detail
 - **Saran dari cuaca** (mis. bawa payung bila peluang hujan tinggi)
 - Daftar **"Ingin dikunjungi"** (wishlist) dengan tanda **sudah dikunjungi**, **catatan pribadi**, dan **tanggal rencana**
@@ -75,6 +79,21 @@ Saat pertama dibuka: daftar akun baru -> di beranda tekan **"Isi data contoh"** 
 - Cuaca/gambar tidak muncul: pastikan emulator punya internet. Untuk build **release** tambahkan `<uses-permission android:name="android.permission.INTERNET"/>` di `android/app/src/main/AndroidManifest.xml` (build debug sudah otomatis).
 - Pengujian unit: `flutter test`
 
+## Role admin
+- Setiap akun baru otomatis berperan `user`. Admin ditentukan **manual** lewat Firebase Console:
+  Firestore Database -> koleksi `users` -> dokumen akun yang dipilih -> **Add field** `role` (string) = `admin`.
+- Role tidak bisa diubah dari aplikasi (dijaga oleh `firestore.rules`).
+- Admin: tambah/ubah/hapus destinasi, isi data contoh, kelola event, hapus ulasan siapa pun.
+- User: lihat destinasi, cuaca, peta, wishlist, rencana perjalanan, tulis & hapus ulasan sendiri.
+
+## Izin lokasi (Android)
+Tambahkan di `android/app/src/main/AndroidManifest.xml`, di dalam `<manifest>` sebelum `<application>`:
+```xml
+<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+```
+Di emulator, atur lokasi lewat **... (Extended controls) -> Location**.
+
 ## Akun uji
 Aplikasi memakai Firebase milik masing-masing penguji, jadi akun dibuat sendiri lewat layar **Daftar**.
 Contoh: `penguji@example.com` / `123456` (daftar dulu).
@@ -111,7 +130,7 @@ lib/
 | Job 5: Layout dasar | `Row`, `Column`, `Container`, `Padding`, `Stack`, `Expanded` | `widgets/destination_card.dart`, `screens/detail_screen.dart` | Beranda, Detail |
 | Job 6: Responsif & reusable | `GridView`/`ListView`, 5+ custom widget, `MediaQuery`, `SafeArea` | `screens/home_screen.dart`, `widgets/*.dart` | Beranda, Wishlist |
 | Job 7 | (isi sesuai lab sheet Job 7) | - | - |
-| Job 8: Navigasi | 8 layar, named route, kirim & kembalikan data, `Drawer` | `config/app_routes.dart`, `app.dart`, `widgets/app_drawer.dart`, `screens/form_screen.dart` | semua |
+| Job 8: Navigasi | 13 layar, named route, kirim & kembalikan data, `Drawer` | `config/app_routes.dart`, `app.dart`, `widgets/app_drawer.dart`, `screens/form_screen.dart` | semua |
 | Job 9: State management | `ChangeNotifier` + `Provider` | `providers/*.dart` | semua |
 | Job 10: Penyimpanan lokal | `SharedPreferences` (tema, tampilan, ingat email, wishlist); `sqflite` (cache destinasi) | `services/prefs_service.dart`, `services/local_db_service.dart` | Pengaturan, Beranda |
 | Job 11 | (isi sesuai lab sheet Job 11) | - | - |
@@ -130,8 +149,9 @@ Struktur Firestore:
 - Dokumentasi resmi Flutter: https://docs.flutter.dev
 - Setup Firebase untuk Flutter: https://firebase.google.com/docs/flutter/setup
 - Open-Meteo API: https://open-meteo.com/en/docs
+- flutter_map: https://docs.fleaflet.dev dan peta OpenStreetMap (c) OpenStreetMap contributors
 - Nominatim (OpenStreetMap) Search API: https://nominatim.org/release-docs/latest/api/Search/ (data (c) OpenStreetMap contributors)
-- Package: provider, url_launcher, shared_preferences, sqflite, path, http, firebase_core, firebase_auth, cloud_firestore (pub.dev)
+- Package: provider, url_launcher, geolocator, flutter_map, latlong2, shared_preferences, sqflite, path, http, firebase_core, firebase_auth, cloud_firestore (pub.dev)
 - Data contoh destinasi ditulis sendiri berdasarkan informasi umum (harga tiket hanya perkiraan).
 
 ## Sebelum mengumpulkan

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../models/weather.dart';
 
@@ -161,4 +162,41 @@ String weatherAdvice(WeatherData w) {
     return 'Cuaca cerah, cocok untuk berfoto dan menikmati pemandangan.';
   }
   return 'Cuaca cukup nyaman untuk berkunjung.';
+}
+
+/// Jarak dua titik koordinat (km) dengan rumus Haversine.
+double distanceKm(double lat1, double lon1, double lat2, double lon2) {
+  const earthRadiusKm = 6371.0;
+  double rad(double deg) => deg * math.pi / 180;
+  final dLat = rad(lat2 - lat1);
+  final dLon = rad(lon2 - lon1);
+  final a = math.pow(math.sin(dLat / 2), 2) +
+      math.cos(rad(lat1)) * math.cos(rad(lat2)) * math.pow(math.sin(dLon / 2), 2);
+  return 2 * earthRadiusKm * math.asin(math.sqrt(a));
+}
+
+String formatDistance(double km) {
+  if (km < 1) return '${(km * 1000).round()} m';
+  if (km < 100) return '${km.toStringAsFixed(1)} km';
+  return '${km.round()} km';
+}
+
+const List<String> kMonthShort = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
+];
+
+String formatDateLong(int millis) {
+  if (millis <= 0) return '-';
+  final d = DateTime.fromMillisecondsSinceEpoch(millis);
+  return '${d.day} ${kMonthShort[d.month - 1]} ${d.year}';
+}
+
+String formatDateRange(int startAt, int endAt) {
+  if (endAt <= 0) return formatDateLong(startAt);
+  final s = DateTime.fromMillisecondsSinceEpoch(startAt);
+  final e = DateTime.fromMillisecondsSinceEpoch(endAt);
+  if (s.year == e.year && s.month == e.month && s.day == e.day) {
+    return formatDateLong(startAt);
+  }
+  return '${formatDateLong(startAt)} - ${formatDateLong(endAt)}';
 }

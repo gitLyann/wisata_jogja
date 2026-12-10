@@ -5,6 +5,8 @@ import 'app.dart';
 import 'firebase_options.dart';
 import 'providers/auth_provider.dart';
 import 'providers/destination_provider.dart';
+import 'providers/event_provider.dart';
+import 'providers/itinerary_provider.dart';
 import 'providers/settings_provider.dart';
 import 'screens/firebase_error_screen.dart';
 
@@ -27,6 +29,8 @@ Future<void> main() async {
         ChangeNotifierProvider<SettingsProvider>.value(value: settings),
         ChangeNotifierProvider<AuthProvider>(create: (_) => AuthProvider()),
         ChangeNotifierProvider<DestinationProvider>(create: (_) => DestinationProvider()),
+        ChangeNotifierProvider<ItineraryProvider>(create: (_) => ItineraryProvider()),
+        ChangeNotifierProvider<EventProvider>(create: (_) => EventProvider()),
       ],
       child: const WisataJogjaApp(),
     ),

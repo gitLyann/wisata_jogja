@@ -197,6 +197,7 @@ class _DetailScreenState extends State<DetailScreen> {
     final theme = Theme.of(context);
     final saved = prov.isWishlisted(d.id);
     final myItem = prov.wishlistItemOf(d.id);
+    final isAdmin = context.watch<AuthProvider>().isAdmin;
 
     return Scaffold(
       appBar: AppBar(
@@ -207,7 +208,8 @@ class _DetailScreenState extends State<DetailScreen> {
             icon: Icon(saved ? Icons.bookmark : Icons.bookmark_border),
             onPressed: () => _toggleWishlist(d),
           ),
-          PopupMenuButton<String>(
+          if (isAdmin)
+            PopupMenuButton<String>(
             onSelected: (v) => v == 'edit' ? _edit(d) : _delete(d),
             itemBuilder: (_) => const [
               PopupMenuItem(value: 'edit', child: Text('Ubah')),
@@ -411,6 +413,7 @@ class _DetailScreenState extends State<DetailScreen> {
 
   Widget _buildReviews(Destination d) {
     final uid = context.read<AuthProvider>().user?.uid;
+    final isAdmin = context.read<AuthProvider>().isAdmin;
     return StreamBuilder<List<Review>>(
       stream: _reviewsStream,
       builder: (context, snap) {
@@ -443,7 +446,7 @@ class _DetailScreenState extends State<DetailScreen> {
                     ),
                     subtitle: Text('${r.comment}\n${formatDate(r.createdAt)}'),
                     isThreeLine: true,
-                    trailing: r.userId == uid
+                    trailing: (r.userId == uid || isAdmin)
                         ? IconButton(
                             tooltip: 'Hapus ulasan',
                             icon: const Icon(Icons.delete_outline),

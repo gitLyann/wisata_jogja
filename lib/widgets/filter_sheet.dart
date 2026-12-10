@@ -44,12 +44,32 @@ class FilterSheet extends StatelessWidget {
               runSpacing: 4,
               children: SortOption.values
                   .map((o) => ChoiceChip(
+                        avatar: o == SortOption.nearest ? const Icon(Icons.near_me, size: 16) : null,
                         label: Text(o.label),
                         selected: p.sort == o,
-                        onSelected: (_) => p.setSort(o),
+                        onSelected: (_) =>
+                            o == SortOption.nearest ? p.selectNearest() : p.setSort(o),
                       ))
                   .toList(),
             ),
+            if (p.locating)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: Row(
+                  children: [
+                    SizedBox(
+                        width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                    SizedBox(width: 8),
+                    Text('Mencari lokasi Anda...'),
+                  ],
+                ),
+              ),
+            if (p.locationError != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(p.locationError!,
+                    style: TextStyle(color: theme.colorScheme.error, fontSize: 12)),
+              ),
             const SizedBox(height: 16),
             Text('Harga tiket', style: theme.textTheme.labelLarge),
             const SizedBox(height: 8),
