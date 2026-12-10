@@ -10,6 +10,7 @@ import '../utils/helpers.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/destination_card.dart';
 import '../widgets/destination_list_tile.dart';
+import '../widgets/filter_sheet.dart';
 import '../widgets/state_views.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -81,6 +82,15 @@ class _HomeScreenState extends State<HomeScreen> {
         title: const Text('WisataJogja'),
         actions: [
           IconButton(
+            tooltip: 'Urutkan & filter',
+            icon: Badge(
+              isLabelVisible: p.hasActiveFilter,
+              smallSize: 8,
+              child: const Icon(Icons.tune),
+            ),
+            onPressed: () => showFilterSheet(context),
+          ),
+          IconButton(
             tooltip: settings.isGrid ? 'Tampilan daftar' : 'Tampilan grid',
             icon: Icon(settings.isGrid ? Icons.view_list : Icons.grid_view),
             onPressed: () => settings.setGrid(!settings.isGrid),
@@ -139,6 +149,30 @@ class _HomeScreenState extends State<HomeScreen> {
                     .toList(),
               ),
             ),
+            if (p.hasActiveFilter)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Wrap(
+                    spacing: 8,
+                    children: [
+                      if (p.sort != SortOption.nameAsc)
+                        InputChip(
+                          avatar: const Icon(Icons.sort, size: 16),
+                          label: Text(p.sort.label),
+                          onDeleted: () => p.setSort(SortOption.nameAsc),
+                        ),
+                      if (p.priceFilter != PriceFilter.all)
+                        InputChip(
+                          avatar: const Icon(Icons.sell_outlined, size: 16),
+                          label: Text(p.priceFilter.label),
+                          onDeleted: () => p.setPriceFilter(PriceFilter.all),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
             if (p.usingCache)
               Container(
                 width: double.infinity,

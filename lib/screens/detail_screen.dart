@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../config/app_routes.dart';
 import '../models/destination.dart';
 import '../models/review.dart';
 import '../models/weather.dart';
+import '../models/wishlist_item.dart';
 import '../providers/auth_provider.dart';
 import '../providers/destination_provider.dart';
 import '../services/weather_service.dart';
@@ -13,6 +15,7 @@ import '../widgets/destination_image.dart';
 import '../widgets/rating_stars.dart';
 import '../widgets/state_views.dart';
 import '../widgets/weather_card.dart';
+import '../widgets/wishlist_edit_sheet.dart';
 
 /// Menerima argumen: id destinasi (String). Menampilkan detail, cuaca (REST API),
 /// dan ulasan pengguna (Firestore).
@@ -127,6 +130,60 @@ class _DetailScreenState extends State<DetailScreen> {
     }
   }
 
+  Future<void> _openMaps(Destination d) async {
+    final uri = Uri.https('www.google.com', '/maps/search/', {
+      'api': '1',
+      'query': '${d.latitude},${d.longitude}',
+    });
+    try {
+      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!ok && mounted) showSnack(context, 'Tidak dapat membuka peta di perangkat ini');
+    } catch (e) {
+      if (mounted) showSnack(context, 'Tidak dapat membuka peta: ${friendlyError(e)}');
+    }
+  }
+
+  Future<void> _updateItem(WishlistItem item) async {
+    final uid = context.read<AuthProvider>().user?.uid;
+    if (uid == null) return;
+    try {
+      await context.read<DestinationProvider>().updateWishlistItem(uid, item);
+    } catch (e) {
+      if (mounted) showSnack(context, 'Gagal menyimpan: ${friendlyError(e)}');
+    }
+  }
+
+  Future<void> _editPlan(Destination d, WishlistItem item) async {
+    final result = await showWishlistEditSheet(context, item: item, title: d.name);
+    if (result != null) await _updateItem(result);
+  }
+
+  Widget _buildMyPlan(Destination d, WishlistItem item) {
+    final parts = <String>[];
+    if (item.plannedAt > 0) parts.add('Rencana: ${formatDate(item.plannedAt)}');
+    parts.add(item.note.isEmpty ? 'Belum ada catatan' : item.note);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Column(
+        children: [
+          CheckboxListTile(
+            controlAffinity: ListTileControlAffinity.leading,
+            value: item.visited,
+            onChanged: (v) => _updateItem(item.copyWith(visited: v ?? false)),
+            title: const Text('Sudah dikunjungi'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.edit_calendar),
+            title: const Text('Rencana & catatan pribadi'),
+            subtitle: Text(parts.join('\n'), maxLines: 3, overflow: TextOverflow.ellipsis),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _editPlan(d, item),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final prov = context.watch<DestinationProvider>();
@@ -139,6 +196,7 @@ class _DetailScreenState extends State<DetailScreen> {
     }
     final theme = Theme.of(context);
     final saved = prov.isWishlisted(d.id);
+    final myItem = prov.wishlistItemOf(d.id);
 
     return Scaffold(
       appBar: AppBar(
@@ -253,6 +311,19 @@ class _DetailScreenState extends State<DetailScreen> {
                                 label: const Text('Tambah ke daftar ingin dikunjungi'),
                               ),
                       ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: () => _openMaps(d),
+                          icon: const Icon(Icons.map_outlined),
+                          label: const Text('Buka di Google Maps'),
+                        ),
+                      ),
+                      if (saved && myItem != null) ...[
+                        const SizedBox(height: 12),
+                        _buildMyPlan(d, myItem),
+                      ],
                       const SizedBox(height: 20),
                       Text('Tentang', style: theme.textTheme.titleMedium),
                       const SizedBox(height: 6),

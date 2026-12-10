@@ -15,7 +15,10 @@ Panduan destinasi wisata di Yogyakarta. Proyek Akhir **TIN6145 - Pengembangan Ap
 - Detail destinasi, **ulasan & rating pengguna** (Firestore, realtime)
 - **Cuaca lokasi wisata** dari REST API Open-Meteo (cuaca saat ini + prakiraan 3 hari dengan keterangan teks & peluang hujan; loading, error, timeout, HTTPS)
 - **Cari lokasi berdasarkan nama tempat** (REST API Nominatim/OpenStreetMap), koordinat terisi otomatis
-- Daftar **"Ingin dikunjungi"** (wishlist)
+- **Urutkan** (nama, rating tertinggi, harga termurah) dan **filter harga** (gratis / rentang harga)
+- Tombol **Buka di Google Maps** di halaman detail
+- **Saran dari cuaca** (mis. bawa payung bila peluang hujan tinggi)
+- Daftar **"Ingin dikunjungi"** (wishlist) dengan tanda **sudah dikunjungi**, **catatan pribadi**, dan **tanggal rencana**
 - CRUD destinasi (tambah, lihat, ubah, hapus) di Firestore + **cache lokal SQLite**
 - Tema terang/gelap/sistem & mode tampilan (SharedPreferences)
 - Layout responsif (jumlah kolom menyesuaikan lebar layar, mendukung text scale besar)
@@ -119,7 +122,7 @@ lib/
 Firebase sebagai **BaaS** (Backend as a Service) pada **public cloud** (Google Cloud): Authentication untuk identitas, Cloud Firestore (NoSQL) untuk data utama.
 
 Struktur Firestore:
-- `users/{uid}` -> `name`, `email`, `phone`, `createdAt`, `wishlist[]`
+- `users/{uid}` -> `name`, `email`, `phone`, `createdAt`, `wishlistItems{ destId: {visited, note, plannedAt, addedAt} }`
 - `destinations/{id}` -> data destinasi (lihat `models/destination.dart`)
 - `destinations/{id}/reviews/{reviewId}` -> `userId`, `userName`, `rating`, `comment`, `createdAt`
 
@@ -128,7 +131,7 @@ Struktur Firestore:
 - Setup Firebase untuk Flutter: https://firebase.google.com/docs/flutter/setup
 - Open-Meteo API: https://open-meteo.com/en/docs
 - Nominatim (OpenStreetMap) Search API: https://nominatim.org/release-docs/latest/api/Search/ (data (c) OpenStreetMap contributors)
-- Package: provider, shared_preferences, sqflite, path, http, firebase_core, firebase_auth, cloud_firestore (pub.dev)
+- Package: provider, url_launcher, shared_preferences, sqflite, path, http, firebase_core, firebase_auth, cloud_firestore (pub.dev)
 - Data contoh destinasi ditulis sendiri berdasarkan informasi umum (harga tiket hanya perkiraan).
 
 ## Sebelum mengumpulkan

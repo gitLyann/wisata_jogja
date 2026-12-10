@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/destination.dart';
 import '../models/review.dart';
+import '../models/wishlist_item.dart';
 
 /// Akses Cloud Firestore: destinasi, ulasan, wishlist.
 class FirestoreService {
@@ -78,18 +79,42 @@ class FirestoreService {
     }).timeout(_timeout);
   }
 
-  // ---------- Wishlist (tersimpan di dokumen users/{uid}) ----------
-  Future<Set<String>> fetchWishlist(String uid) async {
+  // ---------- Wishlist (map `wishlistItems` di dokumen users/{uid}) ----------
+  Future<Map<String, WishlistItem>> fetchWishlist(String uid) async {
     final doc = await _db.collection('users').doc(uid).get().timeout(_timeout);
-    final list = (doc.data()?['wishlist'] as List?) ?? [];
-    return list.map((e) => e.toString()).toSet();
+    final data = doc.data() ?? <String, dynamic>{};
+    final result = <String, WishlistItem>{};
+
+    final map = data['wishlistItems'];
+    if (map is Map) {
+      map.forEach((k, v) {
+        if (v is Map) {
+          result[k.toString()] =
+              WishlistItem.fromJson(Map<String, dynamic>.from(v), id: k.toString());
+        }
+      });
+    }
+    // Kompatibilitas data lama (array id saja)
+    final legacy = data['wishlist'];
+    if (legacy is List) {
+      for (final e in legacy) {
+        final id = e.toString();
+        result.putIfAbsent(id, () => WishlistItem(destinationId: id));
+      }
+    }
+    return result;
   }
 
-  Future<void> setWishlisted(String uid, String destId, bool add) async {
+  Future<void> setWishlistItem(String uid, WishlistItem item) async {
     await _db.collection('users').doc(uid).set({
-      'wishlist': add
-          ? FieldValue.arrayUnion([destId])
-          : FieldValue.arrayRemove([destId]),
+      'wishlistItems': {item.destinationId: item.toMap()},
+    }, SetOptions(merge: true)).timeout(_timeout);
+  }
+
+  Future<void> removeWishlistItem(String uid, String destId) async {
+    await _db.collection('users').doc(uid).set({
+      'wishlistItems': {destId: FieldValue.delete()},
+      'wishlist': FieldValue.arrayRemove([destId]),
     }, SetOptions(merge: true)).timeout(_timeout);
   }
 }

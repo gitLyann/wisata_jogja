@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../models/weather.dart';
 
 /// Fungsi bantu (Job 2: Dasar Dart - null safety, List, Map, fungsi terpisah).
 
@@ -132,4 +133,32 @@ String friendlyError(Object e) {
   }
   final s = e.toString();
   return s.startsWith('Exception: ') ? s.substring(11) : s;
+}
+
+/// Saran singkat untuk pengunjung berdasarkan cuaca hari ini.
+String weatherAdvice(WeatherData w) {
+  final rain = w.daily.isNotEmpty ? (w.daily.first.rainChance ?? 0) : 0;
+  final code = w.code;
+  final isRainy = code >= 51 && code <= 82;
+
+  if (code >= 95) {
+    return 'Ada potensi badai petir. Sebaiknya tunda kunjungan ke area terbuka.';
+  }
+  if (isRainy || rain >= 60) {
+    final pct = rain > 0 ? ' ($rain%)' : '';
+    return 'Peluang hujan tinggi$pct. Bawa payung atau jas hujan dan pakai alas kaki anti licin.';
+  }
+  if (code == 45 || code == 48) {
+    return 'Berkabut, jarak pandang terbatas. Hati-hati di perjalanan.';
+  }
+  if (w.temperature >= 32) {
+    return 'Cuaca panas (${w.temperature.round()}°C). Bawa topi, air minum, dan tabir surya.';
+  }
+  if (rain >= 30) {
+    return 'Ada kemungkinan hujan ($rain%). Siapkan payung lipat untuk berjaga-jaga.';
+  }
+  if (code <= 1) {
+    return 'Cuaca cerah, cocok untuk berfoto dan menikmati pemandangan.';
+  }
+  return 'Cuaca cukup nyaman untuk berkunjung.';
 }

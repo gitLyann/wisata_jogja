@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../models/wishlist_item.dart';
 
 /// SharedPreferences untuk pengaturan ringan (Job 10).
 class PrefsService {
@@ -45,14 +47,28 @@ class PrefsService {
     }
   }
 
-  // Salinan lokal wishlist agar tetap tampil saat offline.
-  static Future<Set<String>> getWishlist(String uid) async {
+  // Salinan lokal wishlist (JSON) agar tetap tampil saat offline.
+  static Future<Map<String, WishlistItem>> getWishlist(String uid) async {
     final p = await _p;
-    return (p.getStringList('wishlist_$uid') ?? <String>[]).toSet();
+    final raw = p.getString('wishlist_items_$uid');
+    if (raw == null) return {};
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      final result = <String, WishlistItem>{};
+      decoded.forEach((id, v) {
+        if (v is Map) {
+          result[id] = WishlistItem.fromJson(Map<String, dynamic>.from(v), id: id);
+        }
+      });
+      return result;
+    } catch (_) {
+      return {};
+    }
   }
 
-  static Future<void> saveWishlist(String uid, Set<String> ids) async {
+  static Future<void> saveWishlist(String uid, Map<String, WishlistItem> items) async {
     final p = await _p;
-    await p.setStringList('wishlist_$uid', ids.toList());
+    final map = items.map((id, w) => MapEntry(id, w.toMap()));
+    await p.setString('wishlist_items_$uid', jsonEncode(map));
   }
 }

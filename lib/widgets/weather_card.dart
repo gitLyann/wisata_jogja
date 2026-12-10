@@ -49,6 +49,29 @@ class WeatherCard extends StatelessWidget {
                 _info(context, Icons.air, 'Angin ${data.windSpeed.round()} km/j'),
               ],
             ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primaryContainer,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.tips_and_updates,
+                      size: 20, color: theme.colorScheme.onPrimaryContainer),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      weatherAdvice(data),
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: theme.colorScheme.onPrimaryContainer),
+                    ),
+                  ),
+                ],
+              ),
+            ),
             if (data.daily.isNotEmpty) ...[
               const Divider(height: 24),
               Text('Prakiraan ${data.daily.length} hari', style: theme.textTheme.titleSmall),

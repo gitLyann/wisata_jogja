@@ -2,12 +2,69 @@ import 'package:flutter/foundation.dart';
 import '../data/seed_data.dart';
 import '../models/destination.dart';
 import '../models/review.dart';
+import '../models/wishlist_item.dart';
 import '../services/firestore_service.dart';
 import '../services/local_db_service.dart';
 import '../services/prefs_service.dart';
 import '../utils/helpers.dart';
 
-/// State lintas halaman: daftar destinasi, filter, wishlist.
+enum SortOption { nameAsc, ratingDesc, priceAsc }
+
+enum PriceFilter { all, free, upTo15k, from15kTo50k, above50k }
+
+extension SortOptionLabel on SortOption {
+  String get label {
+    switch (this) {
+      case SortOption.nameAsc:
+        return 'Nama A-Z';
+      case SortOption.ratingDesc:
+        return 'Rating tertinggi';
+      case SortOption.priceAsc:
+        return 'Harga termurah';
+    }
+  }
+}
+
+extension PriceFilterLabel on PriceFilter {
+  String get label {
+    switch (this) {
+      case PriceFilter.all:
+        return 'Semua harga';
+      case PriceFilter.free:
+        return 'Gratis';
+      case PriceFilter.upTo15k:
+        return 'Sampai Rp 15.000';
+      case PriceFilter.from15kTo50k:
+        return 'Rp 15.000 - 50.000';
+      case PriceFilter.above50k:
+        return 'Di atas Rp 50.000';
+    }
+  }
+
+  bool matches(int price) {
+    switch (this) {
+      case PriceFilter.all:
+        return true;
+      case PriceFilter.free:
+        return price <= 0;
+      case PriceFilter.upTo15k:
+        return price > 0 && price <= 15000;
+      case PriceFilter.from15kTo50k:
+        return price > 15000 && price <= 50000;
+      case PriceFilter.above50k:
+        return price > 50000;
+    }
+  }
+}
+
+/// Pasangan destinasi + data wishlist pengguna.
+class WishlistEntry {
+  final Destination destination;
+  final WishlistItem item;
+  const WishlistEntry({required this.destination, required this.item});
+}
+
+/// State lintas halaman: daftar destinasi, pencarian, filter, urutan, wishlist.
 /// Sumber utama Firestore, dengan cache lokal SQLite saat offline.
 class DestinationProvider extends ChangeNotifier {
   final FirestoreService _remote;
@@ -18,35 +75,69 @@ class DestinationProvider extends ChangeNotifier {
         _local = local ?? LocalDbService.instance;
 
   List<Destination> _items = [];
-  Set<String> _wishlist = {};
+  Map<String, WishlistItem> _wishlist = {};
   bool _loading = false;
   bool _usingCache = false;
   String? _error;
   String _query = '';
   String _category = 'Semua';
+  SortOption _sort = SortOption.nameAsc;
+  PriceFilter _price = PriceFilter.all;
 
   List<Destination> get items => _items;
   bool get loading => _loading;
   bool get usingCache => _usingCache;
   String? get error => _error;
   String get category => _category;
+  SortOption get sort => _sort;
+  PriceFilter get priceFilter => _price;
+  bool get hasActiveFilter => _sort != SortOption.nameAsc || _price != PriceFilter.all;
   int get wishlistCount => _wishlist.length;
 
   List<Destination> get filtered {
     final q = _query.trim().toLowerCase();
-    return _items.where((d) {
+    final list = _items.where((d) {
       final okCat = _category == 'Semua' || d.category == _category;
       final okQuery = q.isEmpty ||
           d.name.toLowerCase().contains(q) ||
           d.address.toLowerCase().contains(q);
-      return okCat && okQuery;
+      return okCat && okQuery && _price.matches(d.ticketPrice);
     }).toList();
+
+    switch (_sort) {
+      case SortOption.nameAsc:
+        list.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+        break;
+      case SortOption.ratingDesc:
+        list.sort((a, b) {
+          final c = b.rating.compareTo(a.rating);
+          if (c != 0) return c;
+          final r = b.reviewCount.compareTo(a.reviewCount);
+          return r != 0 ? r : a.name.compareTo(b.name);
+        });
+        break;
+      case SortOption.priceAsc:
+        list.sort((a, b) {
+          final c = a.ticketPrice.compareTo(b.ticketPrice);
+          return c != 0 ? c : a.name.compareTo(b.name);
+        });
+        break;
+    }
+    return list;
   }
 
-  List<Destination> get wishlistItems =>
-      _items.where((d) => _wishlist.contains(d.id)).toList();
+  List<WishlistEntry> get wishlistEntries {
+    final list = <WishlistEntry>[];
+    for (final d in _items) {
+      final w = _wishlist[d.id];
+      if (w != null) list.add(WishlistEntry(destination: d, item: w));
+    }
+    list.sort((a, b) => b.item.addedAt.compareTo(a.item.addedAt));
+    return list;
+  }
 
-  bool isWishlisted(String id) => _wishlist.contains(id);
+  bool isWishlisted(String id) => _wishlist.containsKey(id);
+  WishlistItem? wishlistItemOf(String id) => _wishlist[id];
 
   Destination? byId(String id) {
     for (final d in _items) {
@@ -64,6 +155,22 @@ class DestinationProvider extends ChangeNotifier {
 
   void setCategory(String v) {
     _category = v;
+    notifyListeners();
+  }
+
+  void setSort(SortOption v) {
+    _sort = v;
+    notifyListeners();
+  }
+
+  void setPriceFilter(PriceFilter v) {
+    _price = v;
+    notifyListeners();
+  }
+
+  void resetFilters() {
+    _sort = SortOption.nameAsc;
+    _price = PriceFilter.all;
     notifyListeners();
   }
 
@@ -103,7 +210,6 @@ class DestinationProvider extends ChangeNotifier {
       _items[idx] = d;
     } else {
       _items.add(d);
-      _items.sort((a, b) => a.name.compareTo(b.name));
     }
     await _local.upsert(d);
     notifyListeners();
@@ -155,23 +261,53 @@ class DestinationProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Tambah ke wishlist bila belum ada, hapus bila sudah ada.
   Future<void> toggleWishlist(String uid, String destId) async {
-    final add = !_wishlist.contains(destId);
-    if (add) {
-      _wishlist.add(destId);
+    final old = _wishlist[destId];
+    if (old == null) {
+      final item = WishlistItem(
+        destinationId: destId,
+        addedAt: DateTime.now().millisecondsSinceEpoch,
+      );
+      _wishlist[destId] = item;
+      notifyListeners();
+      await PrefsService.saveWishlist(uid, _wishlist);
+      try {
+        await _remote.setWishlistItem(uid, item);
+      } catch (e) {
+        _wishlist.remove(destId);
+        await PrefsService.saveWishlist(uid, _wishlist);
+        notifyListeners();
+        rethrow;
+      }
     } else {
       _wishlist.remove(destId);
+      notifyListeners();
+      await PrefsService.saveWishlist(uid, _wishlist);
+      try {
+        await _remote.removeWishlistItem(uid, destId);
+      } catch (e) {
+        _wishlist[destId] = old;
+        await PrefsService.saveWishlist(uid, _wishlist);
+        notifyListeners();
+        rethrow;
+      }
     }
+  }
+
+  /// Ubah status dikunjungi / catatan / tanggal rencana.
+  Future<void> updateWishlistItem(String uid, WishlistItem item) async {
+    final old = _wishlist[item.destinationId];
+    _wishlist[item.destinationId] = item;
     notifyListeners();
     await PrefsService.saveWishlist(uid, _wishlist);
     try {
-      await _remote.setWishlisted(uid, destId, add);
+      await _remote.setWishlistItem(uid, item);
     } catch (e) {
-      // rollback bila gagal
-      if (add) {
-        _wishlist.remove(destId);
+      if (old != null) {
+        _wishlist[item.destinationId] = old;
       } else {
-        _wishlist.add(destId);
+        _wishlist.remove(item.destinationId);
       }
       await PrefsService.saveWishlist(uid, _wishlist);
       notifyListeners();
@@ -183,6 +319,8 @@ class DestinationProvider extends ChangeNotifier {
     _wishlist = {};
     _query = '';
     _category = 'Semua';
+    _sort = SortOption.nameAsc;
+    _price = PriceFilter.all;
     notifyListeners();
   }
 
