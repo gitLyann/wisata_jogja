@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../models/destination.dart';
 import '../models/geo_place.dart';
@@ -34,6 +35,7 @@ class _FormScreenState extends State<FormScreen> {
   bool _inited = false;
   bool _saving = false;
   String _placeLabel = '';
+  AutovalidateMode _autoValidate = AutovalidateMode.disabled;
 
   @override
   void didChangeDependencies() {
@@ -70,7 +72,11 @@ class _FormScreenState extends State<FormScreen> {
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) {
+      setState(() => _autoValidate = AutovalidateMode.onUserInteraction);
+      showSnack(context, 'Periksa kembali isian yang ditandai merah');
+      return;
+    }
     if (parseDouble(_lat.text) == null || parseDouble(_lon.text) == null) {
       showSnack(context, 'Pilih lokasi destinasi terlebih dahulu (tombol "Cari lokasi")');
       return;
@@ -154,7 +160,7 @@ class _FormScreenState extends State<FormScreen> {
                       ),
                       Text(
                         has
-                            ? 'Koordinat: ${lat!.toStringAsFixed(5)}, ${lon!.toStringAsFixed(5)}'
+                            ? 'Koordinat: ${lat.toStringAsFixed(5)}, ${lon.toStringAsFixed(5)}'
                             : 'Cari nama tempat, koordinat terisi otomatis',
                         style: theme.textTheme.bodySmall,
                       ),
@@ -237,6 +243,7 @@ class _FormScreenState extends State<FormScreen> {
               constraints: const BoxConstraints(maxWidth: 600),
               child: Form(
                 key: _formKey,
+                autovalidateMode: _autoValidate,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -245,11 +252,12 @@ class _FormScreenState extends State<FormScreen> {
                       label: 'Nama destinasi',
                       icon: Icons.place_outlined,
                       textInputAction: TextInputAction.next,
-                      validator: (v) => validateRequired(v, 'Nama'),
+                      maxLength: 60,
+                      validator: (v) => validateMinLength(v, 'Nama destinasi', 3),
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
-                      value: _category,
+                      initialValue: _category,
                       decoration: const InputDecoration(
                         labelText: 'Kategori',
                         prefixIcon: Icon(Icons.category_outlined),
@@ -265,7 +273,7 @@ class _FormScreenState extends State<FormScreen> {
                       label: 'Alamat',
                       icon: Icons.location_on_outlined,
                       textInputAction: TextInputAction.next,
-                      validator: (v) => validateRequired(v, 'Alamat'),
+                      validator: (v) => validateMinLength(v, 'Alamat', 5),
                     ),
                     const SizedBox(height: 12),
                     AppTextField(
@@ -274,7 +282,8 @@ class _FormScreenState extends State<FormScreen> {
                       icon: Icons.notes,
                       maxLines: 4,
                       keyboardType: TextInputType.multiline,
-                      validator: (v) => validateRequired(v, 'Deskripsi'),
+                      maxLength: 1000,
+                      validator: (v) => validateMinLength(v, 'Deskripsi', 20),
                     ),
                     const SizedBox(height: 12),
                     _buildLocationPicker(),
@@ -285,8 +294,8 @@ class _FormScreenState extends State<FormScreen> {
                       icon: Icons.confirmation_number_outlined,
                       keyboardType: TextInputType.number,
                       textInputAction: TextInputAction.next,
-                      validator: (v) =>
-                          int.tryParse((v ?? '').trim()) == null ? 'Masukkan angka bulat' : null,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      validator: validateTicketPrice,
                     ),
                     const SizedBox(height: 12),
                     AppTextField(
@@ -295,11 +304,7 @@ class _FormScreenState extends State<FormScreen> {
                       icon: Icons.image_outlined,
                       keyboardType: TextInputType.url,
                       textInputAction: TextInputAction.done,
-                      validator: (v) {
-                        final s = (v ?? '').trim();
-                        if (s.isEmpty) return null;
-                        return s.startsWith('https://') ? null : 'Gunakan alamat HTTPS';
-                      },
+                      validator: validateImageUrl,
                     ),
                     const SizedBox(height: 24),
                     FilledButton.icon(

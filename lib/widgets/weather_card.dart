@@ -6,12 +6,54 @@ class WeatherCard extends StatelessWidget {
   final WeatherData data;
   const WeatherCard({super.key, required this.data});
 
+  // Text.rich (bukan Row) agar bisa turun baris di layar sempit / font besar.
   Widget _info(BuildContext context, IconData icon, String text) {
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      Icon(icon, size: 18),
-      const SizedBox(width: 4),
-      Text(text, style: Theme.of(context).textTheme.bodySmall),
-    ]);
+    return Text.rich(
+      TextSpan(children: [
+        WidgetSpan(alignment: PlaceholderAlignment.middle, child: Icon(icon, size: 18)),
+        TextSpan(text: ' $text'),
+      ]),
+      style: Theme.of(context).textTheme.bodySmall,
+    );
+  }
+
+  Widget _forecastDay(ThemeData theme, int i) {
+    final f = data.daily[i];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: Column(
+        children: [
+          Text(forecastDayLabel(i, f.date),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 6),
+          Icon(weatherIcon(f.code), size: 28, color: theme.colorScheme.primary),
+          const SizedBox(height: 4),
+          Text(weatherLabel(f.code),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelSmall),
+          const SizedBox(height: 4),
+          Text('${f.tempMax.round()}° / ${f.tempMin.round()}°',
+              textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
+          if (f.rainChance != null)
+            Text.rich(
+              TextSpan(children: [
+                const WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: Icon(Icons.water_drop, size: 12),
+                ),
+                TextSpan(text: ' ${f.rainChance}%'),
+              ]),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.labelSmall,
+            ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -76,47 +118,33 @@ class WeatherCard extends StatelessWidget {
               const Divider(height: 24),
               Text('Prakiraan ${data.daily.length} hari', style: theme.textTheme.titleSmall),
               const SizedBox(height: 2),
-              Text('Suhu tertinggi / terendah dan peluang hujan',
-                  style: theme.textTheme.bodySmall),
+              Text('Suhu tertinggi / terendah dan peluang hujan', style: theme.textTheme.bodySmall),
               const SizedBox(height: 10),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: List.generate(data.daily.length, (i) {
-                  final f = data.daily[i];
-                  return Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 2),
-                      child: Column(
-                        children: [
-                          Text(forecastDayLabel(i, f.date),
-                              style: theme.textTheme.labelMedium
-                                  ?.copyWith(fontWeight: FontWeight.bold)),
-                          const SizedBox(height: 6),
-                          Icon(weatherIcon(f.code), size: 28, color: theme.colorScheme.primary),
-                          const SizedBox(height: 4),
-                          Text(weatherLabel(f.code),
-                              textAlign: TextAlign.center,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.labelSmall),
-                          const SizedBox(height: 4),
-                          Text('${f.tempMax.round()}° / ${f.tempMin.round()}°',
-                              style: theme.textTheme.bodySmall),
-                          if (f.rainChance != null)
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.water_drop, size: 12),
-                                const SizedBox(width: 2),
-                                Text('${f.rainChance}%', style: theme.textTheme.labelSmall),
-                              ],
-                            ),
-                        ],
-                      ),
+              // Bila tiap hari mendapat lebar >= 64 dp, dibagi rata satu baris;
+              // bila tidak (HP kecil / font besar), baris bisa digeser horizontal.
+              LayoutBuilder(
+                builder: (context, box) {
+                  final n = data.daily.length;
+                  final minDayWidth = 64 * MediaQuery.textScalerOf(context).scale(1.0);
+                  if (box.maxWidth / n >= minDayWidth) {
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (var i = 0; i < n; i++) Expanded(child: _forecastDay(theme, i))
+                      ],
+                    );
+                  }
+                  return SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (var i = 0; i < n; i++)
+                          SizedBox(width: minDayWidth, child: _forecastDay(theme, i)),
+                      ],
                     ),
                   );
-                }),
+                },
               ),
             ],
           ],

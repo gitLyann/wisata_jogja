@@ -11,6 +11,8 @@ import '../providers/destination_provider.dart';
 import '../services/weather_service.dart';
 import '../utils/dialogs.dart';
 import '../utils/helpers.dart';
+import '../utils/responsive.dart';
+import '../utils/share_text.dart';
 import '../widgets/destination_image.dart';
 import '../widgets/rating_stars.dart';
 import '../widgets/state_views.dart';
@@ -130,11 +132,16 @@ class _DetailScreenState extends State<DetailScreen> {
     }
   }
 
+  Future<void> _share(Destination d) async {
+    try {
+      await shareText(destinationShareText(d), subject: d.name);
+    } catch (e) {
+      if (mounted) showSnack(context, 'Gagal membagikan: ${friendlyError(e)}');
+    }
+  }
+
   Future<void> _openMaps(Destination d) async {
-    final uri = Uri.https('www.google.com', '/maps/search/', {
-      'api': '1',
-      'query': '${d.latitude},${d.longitude}',
-    });
+    final uri = Uri.parse(mapsLink(d));
     try {
       final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!ok && mounted) showSnack(context, 'Tidak dapat membuka peta di perangkat ini');
@@ -204,150 +211,204 @@ class _DetailScreenState extends State<DetailScreen> {
         title: Text(d.name, overflow: TextOverflow.ellipsis),
         actions: [
           IconButton(
+            tooltip: 'Bagikan',
+            icon: const Icon(Icons.share_outlined),
+            onPressed: () => _share(d),
+          ),
+          IconButton(
             tooltip: 'Ingin dikunjungi',
             icon: Icon(saved ? Icons.bookmark : Icons.bookmark_border),
             onPressed: () => _toggleWishlist(d),
           ),
           if (isAdmin)
             PopupMenuButton<String>(
-            onSelected: (v) => v == 'edit' ? _edit(d) : _delete(d),
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'edit', child: Text('Ubah')),
-              PopupMenuItem(value: 'delete', child: Text('Hapus')),
-            ],
-          ),
+              onSelected: (v) => v == 'edit' ? _edit(d) : _delete(d),
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'edit', child: Text('Ubah')),
+                PopupMenuItem(value: 'delete', child: Text('Hapus')),
+              ],
+            ),
         ],
       ),
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 800),
-            child: ListView(
-              children: [
-                SizedBox(
-                  height: 240,
-                  child: Stack(
-                    fit: StackFit.expand,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            // Tablet / HP landscape: dua panel (gambar kiri, info kanan).
+            if (context.useTwoPane) {
+              return Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1280),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      DestinationImage(imageUrl: d.imageUrl, category: d.category),
-                      const DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [Colors.transparent, Colors.black87],
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        left: 16,
-                        right: 16,
-                        bottom: 12,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Chip(
-                              avatar: Icon(categoryIcon(d.category), size: 16, color: Colors.white),
-                              label: Text(d.category, style: const TextStyle(color: Colors.white)),
-                              backgroundColor: categoryColor(d.category),
-                              side: BorderSide.none,
-                              visualDensity: VisualDensity.compact,
-                            ),
-                            Text(
-                              d.name,
-                              style: theme.textTheme.headlineSmall
-                                  ?.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
-                            ),
-                          ],
-                        ),
+                      Expanded(flex: 5, child: _buildHeader(d, theme)),
+                      Expanded(
+                        flex: 6,
+                        child: ListView(children: [_buildInfo(d, theme, saved, myItem)]),
                       ),
                     ],
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: 16,
-                        runSpacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Row(mainAxisSize: MainAxisSize.min, children: [
-                            RatingStars(rating: d.rating),
-                            const SizedBox(width: 6),
-                            Text(d.reviewCount == 0
-                                ? 'Belum ada ulasan'
-                                : '${d.rating.toStringAsFixed(1)} (${d.reviewCount})'),
-                          ]),
-                          Row(mainAxisSize: MainAxisSize.min, children: [
-                            const Icon(Icons.confirmation_number_outlined, size: 18),
-                            const SizedBox(width: 4),
-                            Text(formatRupiah(d.ticketPrice)),
-                          ]),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(Icons.location_on_outlined, size: 20),
-                          const SizedBox(width: 6),
-                          Expanded(child: Text(d.address)),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      SizedBox(
-                        width: double.infinity,
-                        child: saved
-                            ? OutlinedButton.icon(
-                                onPressed: () => _toggleWishlist(d),
-                                icon: const Icon(Icons.bookmark),
-                                label: const Text('Ada di daftar ingin dikunjungi'),
-                              )
-                            : FilledButton.icon(
-                                onPressed: () => _toggleWishlist(d),
-                                icon: const Icon(Icons.bookmark_add_outlined),
-                                label: const Text('Tambah ke daftar ingin dikunjungi'),
-                              ),
-                      ),
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          onPressed: () => _openMaps(d),
-                          icon: const Icon(Icons.map_outlined),
-                          label: const Text('Buka di Google Maps'),
-                        ),
-                      ),
-                      if (saved && myItem != null) ...[
-                        const SizedBox(height: 12),
-                        _buildMyPlan(d, myItem),
-                      ],
-                      const SizedBox(height: 20),
-                      Text('Tentang', style: theme.textTheme.titleMedium),
-                      const SizedBox(height: 6),
-                      Text(d.description.isEmpty ? '-' : d.description),
-                      const SizedBox(height: 20),
-                      Text('Cuaca di lokasi', style: theme.textTheme.titleMedium),
-                      const SizedBox(height: 8),
-                      _buildWeather(d),
-                      const SizedBox(height: 24),
-                      Text('Ulasan pengunjung', style: theme.textTheme.titleMedium),
-                      const SizedBox(height: 8),
-                      _buildReviewForm(d),
-                      const SizedBox(height: 8),
-                      _buildReviews(d),
-                    ],
-                  ),
+              );
+            }
+            // HP portrait: satu kolom, tinggi gambar proporsional dengan lebar layar.
+            final width = box.maxWidth.clamp(0.0, 800.0);
+            final imageHeight = (width * 0.62).clamp(200.0, 380.0);
+            return Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 800),
+                child: ListView(
+                  children: [
+                    _buildHeader(d, theme, height: imageHeight),
+                    _buildInfo(d, theme, saved, myItem),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  /// Gambar utama + nama destinasi. [height] null = mengisi tinggi panel.
+  Widget _buildHeader(Destination d, ThemeData theme, {double? height}) {
+    return SizedBox(
+      height: height,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          DestinationImage(imageUrl: d.imageUrl, category: d.category),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.transparent, Colors.black87],
+              ),
+            ),
+          ),
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 12,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Chip(
+                  avatar: Icon(categoryIcon(d.category), size: 16, color: Colors.white),
+                  label: Text(d.category, style: const TextStyle(color: Colors.white)),
+                  backgroundColor: categoryColor(d.category),
+                  side: BorderSide.none,
+                  visualDensity: VisualDensity.compact,
+                ),
+                Text(
+                  d.name,
+                  style: theme.textTheme.headlineSmall
+                      ?.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
           ),
-        ),
+        ],
       ),
+    );
+  }
+
+  Widget _buildInfo(Destination d, ThemeData theme, bool saved, WishlistItem? myItem) {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 16,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                RatingStars(rating: d.rating),
+                const SizedBox(width: 6),
+                Text(d.reviewCount == 0
+                    ? 'Belum ada ulasan'
+                    : '${d.rating.toStringAsFixed(1)} (${d.reviewCount})'),
+              ]),
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.confirmation_number_outlined, size: 18),
+                const SizedBox(width: 4),
+                Text(formatRupiah(d.ticketPrice)),
+              ]),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.location_on_outlined, size: 20),
+              const SizedBox(width: 6),
+              Expanded(child: Text(d.address)),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _buildActions(d, saved),
+          if (saved && myItem != null) ...[
+            const SizedBox(height: 12),
+            _buildMyPlan(d, myItem),
+          ],
+          const SizedBox(height: 20),
+          Text('Tentang', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 6),
+          Text(d.description.isEmpty ? '-' : d.description),
+          const SizedBox(height: 20),
+          Text('Cuaca di lokasi', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          _buildWeather(d),
+          const SizedBox(height: 24),
+          Text('Ulasan pengunjung', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          _buildReviewForm(d),
+          const SizedBox(height: 8),
+          _buildReviews(d),
+        ],
+      ),
+    );
+  }
+
+  /// Tombol aksi: bertumpuk di layar sempit, berdampingan di layar lebar.
+  Widget _buildActions(Destination d, bool saved) {
+    final wishlistBtn = saved
+        ? OutlinedButton.icon(
+            onPressed: () => _toggleWishlist(d),
+            icon: const Icon(Icons.bookmark),
+            label: const Text('Ada di daftar ingin dikunjungi'),
+          )
+        : FilledButton.icon(
+            onPressed: () => _toggleWishlist(d),
+            icon: const Icon(Icons.bookmark_add_outlined),
+            label: const Text('Tambah ke daftar ingin dikunjungi'),
+          );
+    final mapsBtn = OutlinedButton.icon(
+      onPressed: () => _openMaps(d),
+      icon: const Icon(Icons.map_outlined),
+      label: const Text('Buka di Google Maps'),
+    );
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (box.maxWidth >= 560 && context.textScale < 1.3) {
+          return Row(
+            children: [
+              Expanded(child: wishlistBtn),
+              const SizedBox(width: 8),
+              Expanded(child: mapsBtn),
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [wishlistBtn, const SizedBox(height: 8), mapsBtn],
+        );
+      },
     );
   }
 

@@ -7,6 +7,7 @@ import '../models/destination.dart';
 import '../providers/destination_provider.dart';
 import '../utils/dialogs.dart';
 import '../utils/helpers.dart';
+import '../utils/responsive.dart';
 import '../widgets/destination_list_tile.dart';
 
 /// Peta interaktif (OpenStreetMap lewat flutter_map, tanpa API key).
@@ -73,7 +74,8 @@ class _MapScreenState extends State<MapScreen> {
         tooltip: 'Lokasi saya',
         onPressed: p.locating ? null : _locate,
         child: p.locating
-            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+            ? const SizedBox(
+                width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
             : const Icon(Icons.my_location),
       ),
       body: Stack(
@@ -103,7 +105,9 @@ class _MapScreenState extends State<MapScreen> {
           if (selected != null)
             Positioned(
               left: 12,
-              right: 12,
+              // HP: selebar layar. Tablet/landscape: kartu di kiri bawah, lebar 420.
+              right: context.isCompact ? 12 : null,
+              width: context.isCompact ? null : 420,
               bottom: 12,
               child: SafeArea(
                 child: Material(

@@ -68,11 +68,11 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> register(String name, String email, String password) async {
+  Future<bool> register(String name, String email, String password, {String phone = ''}) async {
     _setLoading(true);
     _error = null;
     try {
-      await _service.register(name: name, email: email, password: password);
+      await _service.register(name: name, email: email, password: password, phone: phone);
       await refreshProfile();
       return true;
     } on FirebaseAuthException catch (e) {

@@ -6,6 +6,7 @@ import '../providers/auth_provider.dart';
 import '../providers/itinerary_provider.dart';
 import '../utils/dialogs.dart';
 import '../utils/helpers.dart';
+import '../utils/responsive.dart';
 import '../widgets/state_views.dart';
 
 class ItineraryListScreen extends StatefulWidget {
@@ -74,34 +75,35 @@ class _ItineraryListScreenState extends State<ItineraryListScreen> {
     }
     return RefreshIndicator(
       onRefresh: _load,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: ListView.builder(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
-            itemCount: p.items.length,
-            itemBuilder: (context, i) {
-              final it = p.items[i];
-              final info = StringBuffer('${it.days} hari - ${it.totalItems} destinasi');
-              if (it.startDate > 0) info.write('\nMulai ${formatDateLong(it.startDate)}');
-              return Card(
-                margin: const EdgeInsets.symmetric(vertical: 4),
-                child: ListTile(
-                  isThreeLine: it.startDate > 0,
-                  leading: const CircleAvatar(child: Icon(Icons.route)),
-                  title: Text(it.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-                  subtitle: Text(info.toString()),
-                  trailing: IconButton(
-                    tooltip: 'Hapus',
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: () => _delete(it),
-                  ),
-                  onTap: () => _open(it),
+      // 1 kolom di HP, 2 kolom di tablet / landscape.
+      child: ResponsiveCenter(
+        maxWidth: 1200,
+        child: AdaptiveColumnsList(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(context.pagePadding, 12, context.pagePadding, 88),
+          minItemWidth: 360,
+          maxColumns: 2,
+          itemCount: p.items.length,
+          itemBuilder: (context, i) {
+            final it = p.items[i];
+            final info = StringBuffer('${it.days} hari - ${it.totalItems} destinasi');
+            if (it.startDate > 0) info.write('\nMulai ${formatDateLong(it.startDate)}');
+            return Card(
+              margin: const EdgeInsets.symmetric(vertical: 4),
+              child: ListTile(
+                isThreeLine: it.startDate > 0,
+                leading: const CircleAvatar(child: Icon(Icons.route)),
+                title: Text(it.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+                subtitle: Text(info.toString()),
+                trailing: IconButton(
+                  tooltip: 'Hapus',
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () => _delete(it),
                 ),
-              );
-            },
-          ),
+                onTap: () => _open(it),
+              ),
+            );
+          },
         ),
       ),
     );

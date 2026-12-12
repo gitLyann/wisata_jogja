@@ -4,6 +4,7 @@ import 'config/app_routes.dart';
 import 'config/app_theme.dart';
 import 'providers/auth_provider.dart';
 import 'providers/settings_provider.dart';
+import 'screens/admin_dashboard_screen.dart';
 import 'screens/change_password_screen.dart';
 import 'screens/detail_screen.dart';
 import 'screens/event_form_screen.dart';
@@ -20,6 +21,7 @@ import 'screens/register_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/splash_screen.dart';
 import 'screens/wishlist_screen.dart';
+import 'widgets/reminder_sync.dart';
 
 class WisataJogjaApp extends StatelessWidget {
   const WisataJogjaApp({super.key});
@@ -33,6 +35,13 @@ class WisataJogjaApp extends StatelessWidget {
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
       themeMode: settings.themeMode,
+      // Ukuran font sistem tetap dihormati, tapi dibatasi agar layout tidak
+      // rusak pada HP yang memakai pengaturan font sangat besar.
+      builder: (context, child) => MediaQuery.withClampedTextScaling(
+        minScaleFactor: 0.85,
+        maxScaleFactor: 1.4,
+        child: child!,
+      ),
       initialRoute: AppRoutes.root,
       routes: {
         AppRoutes.root: (_) => const AuthGate(),
@@ -49,6 +58,7 @@ class WisataJogjaApp extends StatelessWidget {
         AppRoutes.itineraryEdit: (_) => const ItineraryEditorScreen(),
         AppRoutes.events: (_) => const EventsScreen(),
         AppRoutes.eventForm: (_) => const EventFormScreen(),
+        AppRoutes.adminDashboard: (_) => const AdminDashboardScreen(),
       },
     );
   }
@@ -63,6 +73,6 @@ class AuthGate extends StatelessWidget {
     final auth = context.watch<AuthProvider>();
     if (!auth.initialized) return const SplashScreen();
     if (auth.user == null) return const LoginScreen();
-    return const HomeScreen();
+    return const ReminderSync(child: HomeScreen());
   }
 }

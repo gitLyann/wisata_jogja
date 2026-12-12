@@ -4,6 +4,7 @@ import '../config/app_routes.dart';
 import '../providers/auth_provider.dart';
 import '../providers/destination_provider.dart';
 import '../providers/itinerary_provider.dart';
+import '../services/reminder_service.dart';
 
 Future<bool> confirmDialog(BuildContext context,
     {required String title, required String message, String okLabel = 'Ya'}) async {
@@ -37,6 +38,8 @@ Future<void> confirmLogout(BuildContext context) async {
   final nav = Navigator.of(context);
   dest.clearUserData();
   itin.clear();
+  // Pengingat milik akun ini tidak boleh muncul setelah keluar.
+  await ReminderService.instance.cancelAll();
   await auth.logout();
   nav.pushNamedAndRemoveUntil(AppRoutes.root, (r) => false);
 }

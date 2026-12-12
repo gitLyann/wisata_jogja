@@ -10,10 +10,14 @@ class ItineraryProvider extends ChangeNotifier {
   List<Itinerary> _items = [];
   bool _loading = false;
   String? _error;
+  String? _loadedUid;
 
   List<Itinerary> get items => _items;
   bool get loading => _loading;
   String? get error => _error;
+
+  /// true bila rencana milik [uid] sudah berhasil dimuat dari Firestore.
+  bool isLoadedFor(String uid) => _loadedUid == uid;
 
   String newId(String uid) => _remote.newItineraryId(uid);
 
@@ -23,6 +27,7 @@ class ItineraryProvider extends ChangeNotifier {
     notifyListeners();
     try {
       _items = await _remote.fetchItineraries(uid);
+      _loadedUid = uid;
     } catch (e) {
       _error = 'Gagal memuat rencana: ${friendlyError(e)}';
     } finally {
@@ -51,6 +56,7 @@ class ItineraryProvider extends ChangeNotifier {
   void clear() {
     _items = [];
     _error = null;
+    _loadedUid = null;
     notifyListeners();
   }
 }

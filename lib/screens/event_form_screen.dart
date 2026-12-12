@@ -129,7 +129,8 @@ class _EventFormScreenState extends State<EventFormScreen> {
                       label: 'Judul event',
                       icon: Icons.title,
                       textInputAction: TextInputAction.next,
-                      validator: (v) => validateRequired(v, 'Judul'),
+                      maxLength: 80,
+                      validator: (v) => validateMinLength(v, 'Judul', 3),
                     ),
                     const SizedBox(height: 12),
                     AppTextField(
@@ -145,6 +146,7 @@ class _EventFormScreenState extends State<EventFormScreen> {
                       label: 'Deskripsi',
                       icon: Icons.notes,
                       maxLines: 4,
+                      maxLength: 1000,
                       keyboardType: TextInputType.multiline,
                     ),
                     const SizedBox(height: 12),

@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../models/admin_stats.dart';
 import '../models/destination.dart';
 import '../models/event_item.dart';
 import '../models/itinerary.dart';
@@ -84,27 +85,16 @@ class FirestoreService {
   // ---------- Wishlist (map `wishlistItems` di dokumen users/{uid}) ----------
   Future<Map<String, WishlistItem>> fetchWishlist(String uid) async {
     final doc = await _db.collection('users').doc(uid).get().timeout(_timeout);
-    final data = doc.data() ?? <String, dynamic>{};
-    final result = <String, WishlistItem>{};
+    // Termasuk kompatibilitas data lama (array id saja)
+    return WishlistItem.mapFromUserDoc(doc.data() ?? <String, dynamic>{});
+  }
 
-    final map = data['wishlistItems'];
-    if (map is Map) {
-      map.forEach((k, v) {
-        if (v is Map) {
-          result[k.toString()] =
-              WishlistItem.fromJson(Map<String, dynamic>.from(v), id: k.toString());
-        }
-      });
-    }
-    // Kompatibilitas data lama (array id saja)
-    final legacy = data['wishlist'];
-    if (legacy is List) {
-      for (final e in legacy) {
-        final id = e.toString();
-        result.putIfAbsent(id, () => WishlistItem(destinationId: id));
-      }
-    }
-    return result;
+  // ---------- Dashboard admin ----------
+  /// Semua akun (maks. [limit]) untuk statistik. Hanya admin yang diizinkan
+  /// membaca dokumen pengguna lain oleh firestore.rules.
+  Future<List<UserSummary>> fetchUserSummaries({int limit = 500}) async {
+    final snap = await _db.collection('users').limit(limit).get().timeout(_timeout);
+    return snap.docs.map((d) => UserSummary.fromMap(d.data(), uid: d.id)).toList();
   }
 
   Future<void> setWishlistItem(String uid, WishlistItem item) async {

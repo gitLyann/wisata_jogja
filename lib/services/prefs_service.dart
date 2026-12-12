@@ -9,6 +9,7 @@ class PrefsService {
   static const _kTheme = 'theme_mode';
   static const _kView = 'view_mode';
   static const _kEmail = 'remembered_email';
+  static const _kReminders = 'reminders_enabled';
 
   static Future<SharedPreferences> get _p => SharedPreferences.getInstance();
 
@@ -31,6 +32,16 @@ class PrefsService {
   static Future<void> setViewMode(String v) async {
     final p = await _p;
     await p.setString(_kView, v);
+  }
+
+  static Future<bool> getReminders() async {
+    final p = await _p;
+    return p.getBool(_kReminders) ?? false;
+  }
+
+  static Future<void> setReminders(bool v) async {
+    final p = await _p;
+    await p.setBool(_kReminders, v);
   }
 
   static Future<String?> getRememberedEmail() async {

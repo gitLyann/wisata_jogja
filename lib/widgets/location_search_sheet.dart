@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/geo_place.dart';
 import '../services/geocoding_service.dart';
 import '../utils/helpers.dart';
+import '../utils/responsive.dart';
 
 /// Bottom sheet pencarian lokasi. Mengembalikan GeoPlace lewat Navigator.pop.
 class LocationSearchSheet extends StatefulWidget {
@@ -61,19 +62,24 @@ class _LocationSearchSheetState extends State<LocationSearchSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final short = context.sheetHeight(0.7) < 300;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SizedBox(
-        height: MediaQuery.of(context).size.height * 0.7,
+        // Dikurangi tinggi keyboard agar tidak terpotong, terutama di landscape.
+        height: context.sheetHeight(0.7),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Cari lokasi destinasi', style: theme.textTheme.titleMedium),
-              const SizedBox(height: 4),
-              Text('Contoh: "Tebing Breksi Sleman" atau "Pantai Parangtritis"',
-                  style: theme.textTheme.bodySmall),
+              // Contoh pencarian disembunyikan bila layar pendek (landscape + keyboard).
+              if (!short) ...[
+                const SizedBox(height: 4),
+                Text('Contoh: "Tebing Breksi Sleman" atau "Pantai Parangtritis"',
+                    style: theme.textTheme.bodySmall),
+              ],
               const SizedBox(height: 10),
               TextField(
                 controller: _ctrl,
@@ -108,7 +114,8 @@ class _LocationSearchSheetState extends State<LocationSearchSheet> {
     }
     if (r.isEmpty) {
       return const Center(
-        child: Text('Tidak ditemukan.\nCoba tambahkan nama kota/kecamatan,\natau isi koordinat manual.',
+        child: Text(
+            'Tidak ditemukan.\nCoba tambahkan nama kota/kecamatan,\natau isi koordinat manual.',
             textAlign: TextAlign.center),
       );
     }

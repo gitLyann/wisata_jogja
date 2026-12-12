@@ -16,4 +16,5 @@ class AppRoutes {
   static const String itineraryEdit = '/itinerary-edit';
   static const String events = '/events';
   static const String eventForm = '/event-form';
+  static const String adminDashboard = '/admin-dashboard';
 }

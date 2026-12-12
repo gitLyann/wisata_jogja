@@ -6,6 +6,7 @@ import '../providers/auth_provider.dart';
 import '../providers/event_provider.dart';
 import '../utils/dialogs.dart';
 import '../utils/helpers.dart';
+import '../utils/responsive.dart';
 import '../widgets/event_card.dart';
 import '../widgets/state_views.dart';
 
@@ -140,17 +141,20 @@ class _EventsScreenState extends State<EventsScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-              child: SizedBox(
-                width: double.infinity,
-                child: SegmentedButton<bool>(
-                  showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(value: false, label: Text('Akan datang')),
-                    ButtonSegment(value: true, label: Text('Semua')),
-                  ],
-                  selected: {p.showPast},
-                  onSelectionChanged: (s) => p.setShowPast(s.first),
+              padding: EdgeInsets.fromLTRB(context.pagePadding, 12, context.pagePadding, 4),
+              child: ResponsiveCenter(
+                maxWidth: 560,
+                child: SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<bool>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(value: false, label: Text('Akan datang')),
+                      ButtonSegment(value: true, label: Text('Semua')),
+                    ],
+                    selected: {p.showPast},
+                    onSelectionChanged: (s) => p.setShowPast(s.first),
+                  ),
                 ),
               ),
             ),
@@ -186,18 +190,19 @@ class _EventsScreenState extends State<EventsScreen> {
     }
     return RefreshIndicator(
       onRefresh: p.load,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: ListView.builder(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 88),
-            itemCount: list.length,
-            itemBuilder: (context, i) {
-              final e = list[i];
-              return EventCard(event: e, isPast: p.isPast(e), onTap: () => _showDetail(e));
-            },
-          ),
+      // 1 kolom di HP, 2 kolom di tablet / landscape.
+      child: ResponsiveCenter(
+        maxWidth: 1200,
+        child: AdaptiveColumnsList(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(context.pagePadding, 4, context.pagePadding, 88),
+          minItemWidth: 360,
+          maxColumns: 2,
+          itemCount: list.length,
+          itemBuilder: (context, i) {
+            final e = list[i];
+            return EventCard(event: e, isPast: p.isPast(e), onTap: () => _showDetail(e));
+          },
         ),
       ),
     );

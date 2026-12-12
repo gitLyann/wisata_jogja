@@ -5,6 +5,7 @@ import '../providers/auth_provider.dart';
 import '../providers/destination_provider.dart';
 import '../utils/dialogs.dart';
 import '../utils/helpers.dart';
+import '../utils/responsive.dart';
 import '../widgets/state_views.dart';
 import '../widgets/wishlist_edit_sheet.dart';
 import '../widgets/wishlist_entry_card.dart';
@@ -66,13 +67,14 @@ class _WishlistScreenState extends State<WishlistScreen> {
                 message:
                     'Belum ada destinasi di daftar ini.\nTekan ikon penanda di beranda untuk menambahkan.',
               )
-            : Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 720),
-                  child: Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+            : ResponsiveCenter(
+                maxWidth: 1200,
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(context.pagePadding, 12, context.pagePadding, 4),
+                      child: ResponsiveCenter(
+                        maxWidth: 560,
                         child: SizedBox(
                           width: double.infinity,
                           child: SegmentedButton<int>(
@@ -88,50 +90,56 @@ class _WishlistScreenState extends State<WishlistScreen> {
                           ),
                         ),
                       ),
-                      Expanded(
-                        child: entries.isEmpty
-                            ? const EmptyView(
-                                icon: Icons.filter_alt_off, message: 'Tidak ada destinasi pada filter ini.')
-                            : ListView.builder(
-                                padding: const EdgeInsets.all(12),
-                                itemCount: entries.length,
-                                itemBuilder: (context, i) {
-                                  final e = entries[i];
-                                  return Dismissible(
-                                    key: ValueKey(e.destination.id),
-                                    direction: DismissDirection.endToStart,
-                                    background: Container(
-                                      alignment: Alignment.centerRight,
-                                      padding: const EdgeInsets.only(right: 20),
-                                      color: Colors.red,
-                                      child: const Icon(Icons.delete, color: Colors.white),
-                                    ),
-                                    onDismissed: (_) async {
-                                      final uid = _uid;
-                                      if (uid == null) return;
-                                      try {
-                                        await context
-                                            .read<DestinationProvider>()
-                                            .toggleWishlist(uid, e.destination.id);
-                                      } catch (err) {
-                                        if (context.mounted) {
-                                          showSnack(context, 'Gagal menghapus: ${friendlyError(err)}');
-                                        }
+                    ),
+                    Expanded(
+                      child: entries.isEmpty
+                          ? const EmptyView(
+                              icon: Icons.filter_alt_off,
+                              message: 'Tidak ada destinasi pada filter ini.')
+                          // 1 kolom di HP, 2 kolom di tablet / landscape.
+                          : AdaptiveColumnsList(
+                              padding: EdgeInsets.symmetric(
+                                  horizontal: context.pagePadding, vertical: 12),
+                              minItemWidth: 360,
+                              maxColumns: 2,
+                              itemCount: entries.length,
+                              itemBuilder: (context, i) {
+                                final e = entries[i];
+                                return Dismissible(
+                                  key: ValueKey(e.destination.id),
+                                  direction: DismissDirection.endToStart,
+                                  background: Container(
+                                    alignment: Alignment.centerRight,
+                                    padding: const EdgeInsets.only(right: 20),
+                                    color: Colors.red,
+                                    child: const Icon(Icons.delete, color: Colors.white),
+                                  ),
+                                  onDismissed: (_) async {
+                                    final uid = _uid;
+                                    if (uid == null) return;
+                                    try {
+                                      await context
+                                          .read<DestinationProvider>()
+                                          .toggleWishlist(uid, e.destination.id);
+                                    } catch (err) {
+                                      if (context.mounted) {
+                                        showSnack(
+                                            context, 'Gagal menghapus: ${friendlyError(err)}');
                                       }
-                                    },
-                                    child: WishlistEntryCard(
-                                      entry: e,
-                                      onTap: () => Navigator.pushNamed(context, AppRoutes.detail,
-                                          arguments: e.destination.id),
-                                      onToggleVisited: () => _toggleVisited(e),
-                                      onEdit: () => _edit(e),
-                                    ),
-                                  );
-                                },
-                              ),
-                      ),
-                    ],
-                  ),
+                                    }
+                                  },
+                                  child: WishlistEntryCard(
+                                    entry: e,
+                                    onTap: () => Navigator.pushNamed(context, AppRoutes.detail,
+                                        arguments: e.destination.id),
+                                    onToggleVisited: () => _toggleVisited(e),
+                                    onEdit: () => _edit(e),
+                                  ),
+                                );
+                              },
+                            ),
+                    ),
+                  ],
                 ),
               ),
       ),

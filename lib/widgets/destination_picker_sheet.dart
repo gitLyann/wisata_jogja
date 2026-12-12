@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../models/destination.dart';
 import '../providers/destination_provider.dart';
 import '../utils/helpers.dart';
+import '../utils/responsive.dart';
 
 /// Memilih satu atau lebih destinasi (wishlist ditampilkan lebih dulu).
 /// Mengembalikan List<String> berisi id destinasi yang dipilih.
@@ -54,7 +55,7 @@ class _DestinationPickerSheetState extends State<DestinationPickerSheet> {
     final others = p.items.where((d) => !wishIds.contains(d.id) && !widget.exclude.contains(d.id));
 
     return SizedBox(
-      height: MediaQuery.of(context).size.height * 0.75,
+      height: context.sheetHeight(0.75), // aman di portrait & landscape
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(

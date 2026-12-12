@@ -17,10 +17,7 @@ import 'package:flutter/foundation.dart'
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
-      throw UnsupportedError(
-        'DefaultFirebaseOptions have not been configured for web - '
-        'you can reconfigure this by running the FlutterFire CLI again.',
-      );
+      return web; // dijalankan di browser (mis. Chrome di laptop)
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
@@ -51,6 +48,16 @@ class DefaultFirebaseOptions {
         );
     }
   }
+
+  /// Aplikasi Web "wisata_jogja (web)" di Firebase Console.
+  static const FirebaseOptions web = FirebaseOptions(
+    apiKey: 'AIzaSyBgmxj1hS2sxh-QX3tm69L7zvuKCQ2DsFk',
+    appId: '1:544589954671:web:e6714e9f54c36d21b5579a',
+    messagingSenderId: '544589954671',
+    projectId: 'wisata-jogja-c60af',
+    authDomain: 'wisata-jogja-c60af.firebaseapp.com',
+    storageBucket: 'wisata-jogja-c60af.firebasestorage.app',
+  );
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyC0WpqubrSg4I3M3KOG0JXLNWeo1ZP3uUE',

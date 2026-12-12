@@ -2,11 +2,47 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/destination_provider.dart';
 import '../providers/settings_provider.dart';
+import '../services/reminder_service.dart';
 import '../utils/dialogs.dart';
 import '../utils/helpers.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
+
+  Future<void> _toggleReminders(BuildContext context, bool on) async {
+    final s = context.read<SettingsProvider>();
+    final reminders = ReminderService.instance;
+    if (!on) {
+      await s.setReminders(false);
+      await reminders.cancelAll();
+      if (context.mounted) showSnack(context, 'Pengingat dimatikan');
+      return;
+    }
+    if (!reminders.supported) {
+      showSnack(context, 'Pengingat hanya tersedia di aplikasi Android (bukan versi web).');
+      return;
+    }
+    final granted = await reminders.requestPermission();
+    if (!context.mounted) return;
+    if (!granted) {
+      showSnack(context, 'Izin notifikasi ditolak. Aktifkan lewat Pengaturan HP > Aplikasi.');
+      return;
+    }
+    // Jadwal dibuat otomatis oleh ReminderSync begitu nilai ini berubah.
+    await s.setReminders(true);
+    if (context.mounted) showSnack(context, 'Pengingat aktif');
+  }
+
+  Future<void> _testNotification(BuildContext context) async {
+    final reminders = ReminderService.instance;
+    if (!reminders.supported) {
+      showSnack(context, 'Notifikasi hanya tersedia di Android');
+      return;
+    }
+    await reminders.showTest();
+    final count = await reminders.pendingCount();
+    if (context.mounted) showSnack(context, 'Notifikasi uji dikirim. Terjadwal: $count pengingat.');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +77,25 @@ class SettingsScreen extends StatelessWidget {
                   value: s.isGrid,
                   onChanged: s.setGrid,
                 ),
+                const Divider(),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  secondary: const Icon(Icons.notifications_active_outlined),
+                  title: const Text('Pengingat perjalanan'),
+                  subtitle: const Text(
+                      'Notifikasi H-1 (19.00) dan hari-H (07.00) untuk tanggal rencana '
+                      'di "Ingin dikunjungi" dan Rencana Perjalanan'),
+                  value: s.remindersOn,
+                  onChanged: (v) => _toggleReminders(context, v),
+                ),
+                if (s.remindersOn)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.notification_add_outlined),
+                    title: const Text('Kirim notifikasi uji'),
+                    subtitle: const Text('Memastikan notifikasi muncul di perangkat ini'),
+                    onTap: () => _testNotification(context),
+                  ),
                 const Divider(),
                 ListTile(
                   contentPadding: EdgeInsets.zero,

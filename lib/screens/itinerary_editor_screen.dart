@@ -7,6 +7,9 @@ import '../providers/destination_provider.dart';
 import '../providers/itinerary_provider.dart';
 import '../utils/dialogs.dart';
 import '../utils/helpers.dart';
+import '../utils/responsive.dart';
+import '../utils/share_text.dart';
+import '../widgets/day_weather_tile.dart';
 import '../widgets/destination_picker_sheet.dart';
 
 /// Membuat/mengubah rencana perjalanan. Argumen opsional: Itinerary.
@@ -100,6 +103,28 @@ class _ItineraryEditorScreenState extends State<ItineraryEditorScreen> {
     }
   }
 
+  /// Bagikan rencana sesuai isian saat ini (meski belum disimpan).
+  Future<void> _share() async {
+    final dest = context.read<DestinationProvider>();
+    final title = _title.text.trim();
+    final it = Itinerary(
+      id: _editing?.id ?? '',
+      title: title.isEmpty ? 'Rencana perjalanan' : title,
+      days: _days,
+      startDate: _start?.millisecondsSinceEpoch ?? 0,
+      plan: {for (var d = 1; d <= _days; d++) d: List<String>.from(_plan[d] ?? <String>[])},
+    );
+    if (it.totalItems == 0) {
+      showSnack(context, 'Tambahkan destinasi dulu sebelum membagikan');
+      return;
+    }
+    try {
+      await shareText(itineraryShareText(it, dest.byId), subject: it.title);
+    } catch (e) {
+      if (mounted) showSnack(context, 'Gagal membagikan: ${friendlyError(e)}');
+    }
+  }
+
   Widget _buildDay(int day) {
     final dest = context.watch<DestinationProvider>();
     final theme = Theme.of(context);
@@ -110,8 +135,9 @@ class _ItineraryEditorScreenState extends State<ItineraryEditorScreen> {
 
     String dayTitle = 'Hari $day';
     final start = _start;
+    DateTime? date;
     if (start != null) {
-      final date = DateTime(start.year, start.month, start.day + day - 1);
+      date = DateTime(start.year, start.month, start.day + day - 1);
       dayTitle = 'Hari $day - ${formatDateLong(date.millisecondsSinceEpoch)}';
     }
 
@@ -130,6 +156,23 @@ class _ItineraryEditorScreenState extends State<ItineraryEditorScreen> {
                   : 'Perkiraan tiket: ${formatRupiah(totalPrice)} (per orang)',
               style: theme.textTheme.bodySmall,
             ),
+            // Prakiraan cuaca hari itu di lokasi destinasi pertama (REST API).
+            if (items.isNotEmpty && date != null)
+              DayWeatherTile(
+                key: ValueKey('wx-$day-${items.first.id}-${date.millisecondsSinceEpoch}'),
+                latitude: items.first.latitude,
+                longitude: items.first.longitude,
+                date: date,
+                placeName: items.first.name,
+              )
+            else if (items.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  'Pilih tanggal mulai untuk melihat prakiraan cuaca.',
+                  style: theme.textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic),
+                ),
+              ),
             if (items.isNotEmpty)
               ReorderableListView(
                 shrinkWrap: true,
@@ -150,7 +193,8 @@ class _ItineraryEditorScreenState extends State<ItineraryEditorScreen> {
                       contentPadding: EdgeInsets.zero,
                       leading: CircleAvatar(radius: 14, child: Text('${i + 1}')),
                       title: Text(items[i].name, maxLines: 2, overflow: TextOverflow.ellipsis),
-                      subtitle: Text('${items[i].category} - ${formatRupiah(items[i].ticketPrice)}'),
+                      subtitle:
+                          Text('${items[i].category} - ${formatRupiah(items[i].ticketPrice)}'),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -195,9 +239,15 @@ class _ItineraryEditorScreenState extends State<ItineraryEditorScreen> {
         title: Text(_editing == null ? 'Rencana Baru' : 'Ubah Rencana'),
         actions: [
           IconButton(
+            tooltip: 'Bagikan rencana',
+            icon: const Icon(Icons.share_outlined),
+            onPressed: _share,
+          ),
+          IconButton(
             tooltip: 'Simpan',
             icon: _saving
-                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                ? const SizedBox(
+                    width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.save),
             onPressed: _saving ? null : _save,
           ),
@@ -206,64 +256,102 @@ class _ItineraryEditorScreenState extends State<ItineraryEditorScreen> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 700),
+            // Lebih lebar di tablet agar kartu tiap hari bisa berdampingan.
+            constraints: BoxConstraints(maxWidth: context.isExpanded ? 1200 : 700),
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.all(context.pagePadding + 4),
               children: [
-                TextField(
-                  controller: _title,
-                  decoration: const InputDecoration(
-                    labelText: 'Judul rencana',
-                    hintText: 'Mis. Liburan 2 hari di Jogja',
-                    prefixIcon: Icon(Icons.edit_road),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text('Lama perjalanan', style: Theme.of(context).textTheme.labelLarge),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  child: SegmentedButton<int>(
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(value: 1, label: Text('1 hari')),
-                      ButtonSegment(value: 2, label: Text('2 hari')),
-                      ButtonSegment(value: 3, label: Text('3 hari')),
-                    ],
-                    selected: {_days},
-                    onSelectionChanged: (s) => setState(() => _days = s.first),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _pickStart,
-                        icon: const Icon(Icons.event),
-                        label: Text(
-                          _start == null
-                              ? 'Pilih tanggal mulai (opsional)'
-                              : 'Mulai: ${formatDateLong(_start!.millisecondsSinceEpoch)}',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ),
-                    if (_start != null)
-                      IconButton(
-                        tooltip: 'Hapus tanggal',
-                        icon: const Icon(Icons.close),
-                        onPressed: () => setState(() => _start = null),
-                      ),
-                  ],
-                ),
-                for (var day = 1; day <= _days; day++) _buildDay(day),
+                ResponsiveCenter(maxWidth: 700, child: _buildHeaderFields()),
+                _buildDays(),
                 const SizedBox(height: 24),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+
+  /// Kartu Hari 1..n: bertumpuk di HP, berdampingan bila layar cukup lebar
+  /// (min. 320 dp per kolom).
+  Widget _buildDays() {
+    return LayoutBuilder(
+      builder: (context, box) {
+        final columns = (box.maxWidth / 320).floor().clamp(1, _days);
+        if (columns == 1) {
+          return Column(children: [for (var day = 1; day <= _days; day++) _buildDay(day)]);
+        }
+        final rows = <Widget>[];
+        for (var start = 1; start <= _days; start += columns) {
+          rows.add(Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var c = 0; c < columns; c++) ...[
+                if (c > 0) const SizedBox(width: 12),
+                Expanded(
+                  child: start + c <= _days ? _buildDay(start + c) : const SizedBox.shrink(),
+                ),
+              ],
+            ],
+          ));
+        }
+        return Column(children: rows);
+      },
+    );
+  }
+
+  Widget _buildHeaderFields() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextField(
+          controller: _title,
+          decoration: const InputDecoration(
+            labelText: 'Judul rencana',
+            hintText: 'Mis. Liburan 2 hari di Jogja',
+            prefixIcon: Icon(Icons.edit_road),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text('Lama perjalanan', style: Theme.of(context).textTheme.labelLarge),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: SegmentedButton<int>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: 1, label: Text('1 hari')),
+              ButtonSegment(value: 2, label: Text('2 hari')),
+              ButtonSegment(value: 3, label: Text('3 hari')),
+            ],
+            selected: {_days},
+            onSelectionChanged: (s) => setState(() => _days = s.first),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _pickStart,
+                icon: const Icon(Icons.event),
+                label: Text(
+                  _start == null
+                      ? 'Pilih tanggal mulai (opsional)'
+                      : 'Mulai: ${formatDateLong(_start!.millisecondsSinceEpoch)}',
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+            if (_start != null)
+              IconButton(
+                tooltip: 'Hapus tanggal',
+                icon: const Icon(Icons.close),
+                onPressed: () => setState(() => _start = null),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

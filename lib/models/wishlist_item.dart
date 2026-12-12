@@ -24,6 +24,29 @@ class WishlistItem {
     );
   }
 
+  /// Membaca wishlist dari dokumen users/{uid}: map `wishlistItems`
+  /// (format baru) + array `wishlist` (format lama, id saja).
+  static Map<String, WishlistItem> mapFromUserDoc(Map<String, dynamic> data) {
+    final result = <String, WishlistItem>{};
+    final map = data['wishlistItems'];
+    if (map is Map) {
+      map.forEach((k, v) {
+        if (v is Map) {
+          result[k.toString()] =
+              WishlistItem.fromJson(Map<String, dynamic>.from(v), id: k.toString());
+        }
+      });
+    }
+    final legacy = data['wishlist'];
+    if (legacy is List) {
+      for (final e in legacy) {
+        final id = e.toString();
+        result.putIfAbsent(id, () => WishlistItem(destinationId: id));
+      }
+    }
+    return result;
+  }
+
   Map<String, dynamic> toMap() => {
         'visited': visited,
         'note': note,

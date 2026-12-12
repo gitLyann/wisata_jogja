@@ -126,6 +126,66 @@ String? validatePassword(String? v) {
   return null;
 }
 
+/// Konfirmasi kata sandi harus sama dengan [original].
+String? validateConfirmPassword(String? v, String original) {
+  if (v == null || v.isEmpty) return 'Ulangi kata sandi';
+  if (v != original) return 'Kata sandi tidak sama';
+  return null;
+}
+
+/// Nama: wajib, 3-50 karakter, tidak boleh mengandung angka.
+String? validateName(String? v) {
+  final s = (v ?? '').trim();
+  if (s.isEmpty) return 'Nama wajib diisi';
+  if (s.length < 3) return 'Nama minimal 3 karakter';
+  if (s.length > 50) return 'Nama maksimal 50 karakter';
+  if (RegExp(r'\d').hasMatch(s)) return 'Nama tidak boleh mengandung angka';
+  return null;
+}
+
+/// Nomor HP Indonesia: hanya angka, 10-13 digit, diawali 08 atau 628.
+/// [required] = false berarti boleh dikosongkan.
+String? validatePhone(String? v, {bool required = true}) {
+  final s = (v ?? '').trim();
+  if (s.isEmpty) return required ? 'Nomor telepon wajib diisi' : null;
+  if (!RegExp(r'^[0-9]+$').hasMatch(s)) return 'Nomor telepon hanya boleh berisi angka';
+  if (s.length < 10 || s.length > 13) return 'Nomor telepon harus 10-13 digit';
+  if (!s.startsWith('08') && !s.startsWith('628')) {
+    return 'Nomor telepon diawali 08 atau 628';
+  }
+  return null;
+}
+
+/// Teks wajib dengan panjang minimal [min] karakter.
+String? validateMinLength(String? v, String label, int min) {
+  final s = (v ?? '').trim();
+  if (s.isEmpty) return '$label wajib diisi';
+  if (s.length < min) return '$label minimal $min karakter (sekarang ${s.length})';
+  return null;
+}
+
+/// Harga tiket: angka bulat 0 (gratis) s/d [max].
+String? validateTicketPrice(String? v, {int max = 10000000}) {
+  final s = (v ?? '').trim();
+  if (s.isEmpty) return 'Harga wajib diisi (0 = gratis)';
+  final n = int.tryParse(s);
+  if (n == null) return 'Masukkan angka bulat tanpa titik';
+  if (n < 0) return 'Harga tidak boleh negatif';
+  if (n > max) return 'Harga maksimal ${formatRupiah(max)}';
+  return null;
+}
+
+/// URL gambar opsional; bila diisi harus alamat HTTPS yang valid.
+String? validateImageUrl(String? v) {
+  final s = (v ?? '').trim();
+  if (s.isEmpty) return null;
+  final uri = Uri.tryParse(s);
+  if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+    return 'Gunakan alamat HTTPS yang valid (https://...)';
+  }
+  return null;
+}
+
 double? parseDouble(String? v) => double.tryParse((v ?? '').trim().replaceAll(',', '.'));
 
 String friendlyError(Object e) {
@@ -199,4 +259,18 @@ String formatDateRange(int startAt, int endAt) {
     return formatDateLong(startAt);
   }
   return '${formatDateLong(startAt)} - ${formatDateLong(endAt)}';
+}
+
+/// Saran singkat untuk satu hari di rencana perjalanan, dari prakiraan harian.
+String dayWeatherAdvice(DailyForecast f) {
+  final rain = f.rainChance ?? 0;
+  if (f.code >= 95) {
+    return 'Potensi badai petir: utamakan destinasi dalam ruangan (museum, kuliner, belanja).';
+  }
+  if (rain >= 60 || (f.code >= 61 && f.code <= 82)) {
+    return 'Kemungkinan hujan tinggi: bawa payung/jas hujan, kunjungi tempat terbuka di pagi hari.';
+  }
+  if (rain >= 30) return 'Ada peluang hujan: siapkan payung lipat.';
+  if (f.tempMax >= 32) return 'Cuaca panas: bawa air minum, topi, dan tabir surya.';
+  return 'Cuaca mendukung untuk berwisata.';
 }

@@ -4,6 +4,7 @@ import '../config/app_routes.dart';
 import '../providers/auth_provider.dart';
 import '../services/prefs_service.dart';
 import '../utils/helpers.dart';
+import '../utils/responsive.dart';
 import '../widgets/app_text_field.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -58,90 +59,87 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final theme = Theme.of(context);
-    return Scaffold(
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, box) => SingleChildScrollView(
+    // Tablet / landscape: panel branding di kiri, form di kanan.
+    final twoPane = context.useTwoPane;
+    final form = LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: box.maxHeight),
+          child: Center(
             child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: box.maxHeight),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Icon(Icons.travel_explore, size: 72, color: theme.colorScheme.primary),
-                          const SizedBox(height: 8),
-                          Text('WisataJogja',
-                              textAlign: TextAlign.center, style: theme.textTheme.headlineMedium),
-                          const SizedBox(height: 4),
-                          const Text('Jelajahi destinasi wisata Yogyakarta',
-                              textAlign: TextAlign.center),
-                          const SizedBox(height: 28),
-                          AppTextField(
-                            controller: _emailCtrl,
-                            label: 'Email',
-                            icon: Icons.email_outlined,
-                            keyboardType: TextInputType.emailAddress,
-                            textInputAction: TextInputAction.next,
-                            validator: validateEmail,
-                          ),
-                          const SizedBox(height: 14),
-                          TextFormField(
-                            controller: _passCtrl,
-                            obscureText: _hidePass,
-                            validator: validatePassword,
-                            textInputAction: TextInputAction.done,
-                            onFieldSubmitted: (_) => _submit(),
-                            decoration: InputDecoration(
-                              labelText: 'Kata sandi',
-                              prefixIcon: const Icon(Icons.lock_outline),
-                              suffixIcon: IconButton(
-                                icon: Icon(_hidePass ? Icons.visibility : Icons.visibility_off),
-                                onPressed: () => setState(() => _hidePass = !_hidePass),
-                              ),
-                            ),
-                          ),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton(
-                              onPressed: () => Navigator.pushNamed(
-                                context,
-                                AppRoutes.forgotPassword,
-                                arguments: _emailCtrl.text.trim(),
-                              ),
-                              child: const Text('Lupa kata sandi?'),
-                            ),
-                          ),
-                          CheckboxListTile(
-                            contentPadding: EdgeInsets.zero,
-                            controlAffinity: ListTileControlAffinity.leading,
-                            value: _remember,
-                            onChanged: (v) => setState(() => _remember = v ?? false),
-                            title: const Text('Ingat email saya'),
-                          ),
-                          const SizedBox(height: 8),
-                          FilledButton(
-                            onPressed: auth.loading ? null : _submit,
-                            child: auth.loading
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(strokeWidth: 2))
-                                : const Text('Masuk'),
-                          ),
-                          TextButton(
-                            onPressed: () => Navigator.pushNamed(context, AppRoutes.register),
-                            child: const Text('Belum punya akun? Daftar'),
-                          ),
-                        ],
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (!twoPane) ...[
+                        _Branding(iconSize: context.isLandscape ? 48 : 72),
+                        SizedBox(height: context.isLandscape ? 16 : 28),
+                      ] else ...[
+                        Text('Masuk', style: theme.textTheme.headlineSmall),
+                        const SizedBox(height: 20),
+                      ],
+                      AppTextField(
+                        controller: _emailCtrl,
+                        label: 'Email',
+                        icon: Icons.email_outlined,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                        validator: validateEmail,
                       ),
-                    ),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        controller: _passCtrl,
+                        obscureText: _hidePass,
+                        validator: validatePassword,
+                        textInputAction: TextInputAction.done,
+                        onFieldSubmitted: (_) => _submit(),
+                        decoration: InputDecoration(
+                          labelText: 'Kata sandi',
+                          prefixIcon: const Icon(Icons.lock_outline),
+                          suffixIcon: IconButton(
+                            icon: Icon(_hidePass ? Icons.visibility : Icons.visibility_off),
+                            onPressed: () => setState(() => _hidePass = !_hidePass),
+                          ),
+                        ),
+                      ),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: () => Navigator.pushNamed(
+                            context,
+                            AppRoutes.forgotPassword,
+                            arguments: _emailCtrl.text.trim(),
+                          ),
+                          child: const Text('Lupa kata sandi?'),
+                        ),
+                      ),
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        value: _remember,
+                        onChanged: (v) => setState(() => _remember = v ?? false),
+                        title: const Text('Ingat email saya'),
+                      ),
+                      const SizedBox(height: 8),
+                      FilledButton(
+                        onPressed: auth.loading ? null : _submit,
+                        child: auth.loading
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(strokeWidth: 2))
+                            : const Text('Masuk'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pushNamed(context, AppRoutes.register),
+                        child: const Text('Belum punya akun? Daftar'),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -149,6 +147,51 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ),
+    );
+
+    return Scaffold(
+      body: SafeArea(
+        child: twoPane
+            ? Row(
+                children: [
+                  Expanded(
+                    child: ColoredBox(
+                      color: theme.colorScheme.primaryContainer,
+                      child: const Center(
+                        child: SingleChildScrollView(
+                          padding: EdgeInsets.all(24),
+                          child: _Branding(iconSize: 96),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(child: form),
+                ],
+              )
+            : form,
+      ),
+    );
+  }
+}
+
+/// Logo, nama aplikasi, dan slogan.
+class _Branding extends StatelessWidget {
+  final double iconSize;
+  const _Branding({required this.iconSize});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Icon(Icons.travel_explore, size: iconSize, color: theme.colorScheme.primary),
+        const SizedBox(height: 8),
+        Text('WisataJogja', textAlign: TextAlign.center, style: theme.textTheme.headlineMedium),
+        const SizedBox(height: 4),
+        const Text('Jelajahi destinasi wisata Yogyakarta', textAlign: TextAlign.center),
+      ],
     );
   }
 }

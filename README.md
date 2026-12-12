@@ -20,6 +20,10 @@ Panduan destinasi wisata di Yogyakarta. Proyek Akhir **TIN6145 - Pengembangan Ap
 - **Role admin / user** (admin mengelola destinasi & event; user melihat, mengulas, wishlist)
 - **Destinasi terdekat** otomatis dari GPS (geolocator, rumus Haversine) dan **peta interaktif** OpenStreetMap (flutter_map)
 - **Rencana perjalanan 1-3 hari** (susun & urutkan destinasi per hari, perkiraan biaya tiket)
+- **Prakiraan cuaca per hari di rencana perjalanan** (Open-Meteo `start_date`/`end_date`, hingga 16 hari ke depan) beserta saran (bawa payung, pilih destinasi dalam ruangan saat badai)
+- **Notifikasi pengingat** (flutter_local_notifications): H-1 pukul 19.00 dan hari-H pukul 07.00 untuk tanggal rencana di wishlist & rencana perjalanan; bisa diaktifkan/dimatikan di Pengaturan, ada tombol notifikasi uji
+- **Bagikan** destinasi & rencana perjalanan ke WhatsApp/aplikasi lain (share_plus), lengkap dengan tautan Google Maps
+- **Dashboard admin**: jumlah destinasi/pengguna/ulasan/event, grafik destinasi per kategori, rating tertinggi, paling banyak diulas, paling diminati (wishlist), pengguna terbaru, dan destinasi yang perlu dilengkapi
 - **Event & Budaya** (koleksi Firestore, dikelola admin)
 - Tombol **Buka di Google Maps** di halaman detail
 - **Saran dari cuaca** (mis. bawa payung bila peluang hujan tinggi)
@@ -90,8 +94,14 @@ Saat pertama dibuka: daftar akun baru -> di beranda tekan **"Isi data contoh"** 
 - Setiap akun baru otomatis berperan `user`. Admin ditentukan **manual** lewat Firebase Console:
   Firestore Database -> koleksi `users` -> dokumen akun yang dipilih -> **Add field** `role` (string) = `admin`.
 - Role tidak bisa diubah dari aplikasi (dijaga oleh `firestore.rules`).
-- Admin: tambah/ubah/hapus destinasi, isi data contoh, kelola event, hapus ulasan siapa pun.
+- Admin: tambah/ubah/hapus destinasi, isi data contoh, kelola event, hapus ulasan siapa pun, dan membuka **Dashboard Admin** (menu samping).
 - User: lihat destinasi, cuaca, peta, wishlist, rencana perjalanan, tulis & hapus ulasan sendiri.
+
+## Notifikasi pengingat (Android)
+- Aktifkan di **Pengaturan -> Pengingat perjalanan** (Android 13+ akan meminta izin notifikasi).
+- Tekan **Kirim notifikasi uji** untuk memastikan notifikasi muncul.
+- Jadwal dibuat otomatis dari tanggal rencana di "Ingin dikunjungi" dan tanggal mulai Rencana Perjalanan, dan diperbarui setiap data berubah. Semua pengingat dihapus saat keluar akun.
+- Memakai mode *inexact* (tanpa izin alarm tepat waktu), sehingga notifikasi bisa bergeser beberapa menit. Konfigurasi Android (izin, receiver, desugaring) sudah ada di `android/app/src/main/AndroidManifest.xml` dan `android/app/build.gradle.kts`.
 
 ## Izin lokasi (Android)
 Tambahkan di `android/app/src/main/AndroidManifest.xml`, di dalam `<manifest>` sebelum `<application>`:
@@ -136,13 +146,13 @@ lib/
 | Job 4: Widget Flutter | `MaterialApp`, `Scaffold`, `AppBar`; Stateless & Stateful; `Text`, `Image`, tombol | `app.dart`, `screens/*.dart`, `widgets/destination_image.dart` | semua |
 | Job 5: Layout dasar | `Row`, `Column`, `Container`, `Padding`, `Stack`, `Expanded` | `widgets/destination_card.dart`, `screens/detail_screen.dart` | Beranda, Detail |
 | Job 6: Responsif & reusable | `GridView`/`ListView`, 5+ custom widget, `MediaQuery`, `SafeArea` | `screens/home_screen.dart`, `widgets/*.dart` | Beranda, Wishlist |
-| Job 7 | (isi sesuai lab sheet Job 7) | - | - |
+| Job 7: Form & Validasi | `Form` + `GlobalKey<FormState>`, `TextFormField` + `validator`, `TextEditingController` (di-`dispose`), `autovalidateMode`, `inputFormatters` (hanya angka), `maxLength`, lihat/sembunyikan sandi, konfirmasi sandi, `DropdownButtonFormField`, `showDatePicker`, checkbox S&K sebagai `FormField` tervalidasi, `AlertDialog` konfirmasi, `SnackBar`. Validator: nama, email (RegExp), telepon (10-13 digit, awalan 08/628), sandi, harga (tidak negatif), URL HTTPS, panjang minimal | `utils/helpers.dart`, `widgets/app_text_field.dart`, `screens/register_screen.dart`, `screens/form_screen.dart`, `screens/event_form_screen.dart`, `screens/profile_screen.dart`, `test/form_validation_test.dart` | Daftar, Tambah/Ubah Destinasi, Tambah Event, Ubah Profil, Ubah Sandi |
 | Job 8: Navigasi | 13 layar, named route, kirim & kembalikan data, `Drawer` | `config/app_routes.dart`, `app.dart`, `widgets/app_drawer.dart`, `screens/form_screen.dart` | semua |
 | Job 9: State management | `ChangeNotifier` + `Provider` | `providers/*.dart` | semua |
 | Job 10: Penyimpanan lokal | `SharedPreferences` (tema, tampilan, ingat email, wishlist); `sqflite` (cache destinasi) | `services/prefs_service.dart`, `services/local_db_service.dart` | Pengaturan, Beranda |
-| Job 11 | (isi sesuai lab sheet Job 11) | - | - |
+| Job 11: REST API & JSON | `http` GET ke 2 API publik (Open-Meteo, Nominatim) via HTTPS, `Uri.https` + query parameter, header `User-Agent`, cek `statusCode`, `jsonDecode`, model `fromJson` (JSON bersarang, list, nilai `null`), `FutureBuilder` (`ConnectionState.waiting`, `hasError`, tombol coba lagi), timeout & exception khusus. Diuji tanpa internet dengan `MockClient` | `config/api_config.dart`, `services/weather_service.dart`, `services/geocoding_service.dart`, `models/weather.dart`, `models/geo_place.dart`, `screens/detail_screen.dart`, `widgets/location_search_sheet.dart`, `test/api_test.dart` | Detail (cuaca), Tambah Destinasi (cari lokasi) |
+| Fitur tambahan | Cuaca per hari di rencana perjalanan, notifikasi pengingat terjadwal, bagikan destinasi/rencana, dashboard statistik admin | `widgets/day_weather_tile.dart`, `services/reminder_service.dart`, `utils/reminder_planner.dart`, `widgets/reminder_sync.dart`, `utils/share_text.dart`, `models/admin_stats.dart`, `screens/admin_dashboard_screen.dart`, `test/features_test.dart` | Rencana Perjalanan, Pengaturan, Detail, Dashboard Admin |
 | Job 12: Auth & Firebase | Register, login, logout; profil & data di Firestore | `services/auth_service.dart`, `services/firestore_service.dart` | Login, Daftar, Profil |
-| REST API | `http`, model `fromJson`, `FutureBuilder`, loading/error, timeout, HTTPS | `services/weather_service.dart`, `services/geocoding_service.dart`, `models/weather.dart`, `models/geo_place.dart`, `widgets/location_search_sheet.dart`, `screens/detail_screen.dart` | Detail, Form destinasi |
 
 ## Model layanan cloud
 Firebase sebagai **BaaS** (Backend as a Service) pada **public cloud** (Google Cloud): Authentication untuk identitas, Cloud Firestore (NoSQL) untuk data utama.
@@ -158,7 +168,7 @@ Struktur Firestore:
 - Open-Meteo API: https://open-meteo.com/en/docs
 - flutter_map: https://docs.fleaflet.dev dan peta OpenStreetMap (c) OpenStreetMap contributors
 - Nominatim (OpenStreetMap) Search API: https://nominatim.org/release-docs/latest/api/Search/ (data (c) OpenStreetMap contributors)
-- Package: provider, url_launcher, geolocator, flutter_map, latlong2, shared_preferences, sqflite, path, http, firebase_core, firebase_auth, cloud_firestore (pub.dev)
+- Package: share_plus, flutter_local_notifications, timezone, provider, url_launcher, geolocator, flutter_map, latlong2, shared_preferences, sqflite, path, http, firebase_core, firebase_auth, cloud_firestore (pub.dev)
 - Data contoh destinasi ditulis sendiri berdasarkan informasi umum (harga tiket hanya perkiraan).
 
 ## Sebelum mengumpulkan
