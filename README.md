@@ -5,7 +5,7 @@ Panduan destinasi wisata di Yogyakarta. Proyek Akhir **TIN6145 - Pengembangan Ap
 **Kelompok 1**
 - La D'Raz Ar Rauf Mamora
 - Mulisa Kusuma Wardani
-- Mohamad Rizka Sholihin
+- Mohamad Rikza Sholihin
 
 > Kerja kelompok lewat GitHub? Lihat **PANDUAN_TIM.md** (Firebase bersama, alur Git, pembagian tugas, daftar periksa).
 
