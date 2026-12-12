@@ -12,6 +12,8 @@ class AppRoutes {
   static const String profile = '/profile';
   static const String settings = '/settings';
   static const String map = '/map';
+  static const String weatherList = '/weather';
+  static const String weatherDetail = '/weather-detail';
   static const String itineraries = '/itineraries';
   static const String itineraryEdit = '/itinerary-edit';
   static const String events = '/events';

@@ -20,6 +20,8 @@ import 'screens/profile_screen.dart';
 import 'screens/register_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/splash_screen.dart';
+import 'screens/weather_detail_screen.dart';
+import 'screens/weather_list_screen.dart';
 import 'screens/wishlist_screen.dart';
 import 'widgets/reminder_sync.dart';
 
@@ -54,6 +56,8 @@ class WisataJogjaApp extends StatelessWidget {
         AppRoutes.profile: (_) => const ProfileScreen(),
         AppRoutes.settings: (_) => const SettingsScreen(),
         AppRoutes.map: (_) => const MapScreen(),
+        AppRoutes.weatherList: (_) => const WeatherListScreen(),
+        AppRoutes.weatherDetail: (_) => const WeatherDetailScreen(),
         AppRoutes.itineraries: (_) => const ItineraryListScreen(),
         AppRoutes.itineraryEdit: (_) => const ItineraryEditorScreen(),
         AppRoutes.events: (_) => const EventsScreen(),

@@ -20,6 +20,7 @@ class AppNavItem {
 const List<AppNavItem> kNavItems = [
   AppNavItem(Icons.home_outlined, Icons.home, 'Beranda', null),
   AppNavItem(Icons.map_outlined, Icons.map, 'Peta Destinasi', AppRoutes.map),
+  AppNavItem(Icons.wb_sunny_outlined, Icons.wb_sunny, 'Cuaca Destinasi', AppRoutes.weatherList),
   AppNavItem(Icons.event_outlined, Icons.event, 'Event & Budaya', AppRoutes.events),
   AppNavItem(Icons.route_outlined, Icons.route, 'Rencana Perjalanan', AppRoutes.itineraries),
   AppNavItem(Icons.bookmark_border, Icons.bookmark, 'Ingin Dikunjungi', AppRoutes.wishlist),

@@ -120,9 +120,30 @@ String? validateEmail(String? v) {
   return ok ? null : 'Format email tidak valid';
 }
 
+/// Kata sandi BARU (registrasi / ubah sandi): minimal 8 karakter.
 String? validatePassword(String? v) {
   if (v == null || v.isEmpty) return 'Kata sandi wajib diisi';
-  if (v.length < 6) return 'Minimal 6 karakter';
+  if (v.length < 8) return 'Kata sandi minimal 8 karakter';
+  return null;
+}
+
+/// Login: cukup tidak boleh kosong (akun lama bisa saja bersandi < 8 karakter).
+String? validateLoginPassword(String? v) {
+  if (v == null || v.isEmpty) return 'Kata sandi wajib diisi';
+  return null;
+}
+
+/// Nomor telepon: hanya angka (boleh diawali +, spasi/strip diabaikan), 10-15 digit.
+/// [required] = false berarti boleh dikosongkan (mis. di Ubah Profil).
+String? validatePhone(String? v, {bool required = true}) {
+  if (v == null || v.trim().isEmpty) return required ? 'Nomor telepon tidak boleh kosong' : null;
+  final cleaned = v.trim().replaceAll(RegExp(r'[\s-]'), '');
+  if (!RegExp(r'^\+?[0-9]+$').hasMatch(cleaned)) {
+    return 'Nomor telepon hanya boleh berisi angka';
+  }
+  final digits = cleaned.replaceAll('+', '');
+  if (digits.length < 10) return 'Nomor telepon minimal 10 digit';
+  if (digits.length > 15) return 'Nomor telepon maksimal 15 digit';
   return null;
 }
 
@@ -140,19 +161,6 @@ String? validateName(String? v) {
   if (s.length < 3) return 'Nama minimal 3 karakter';
   if (s.length > 50) return 'Nama maksimal 50 karakter';
   if (RegExp(r'\d').hasMatch(s)) return 'Nama tidak boleh mengandung angka';
-  return null;
-}
-
-/// Nomor HP Indonesia: hanya angka, 10-13 digit, diawali 08 atau 628.
-/// [required] = false berarti boleh dikosongkan.
-String? validatePhone(String? v, {bool required = true}) {
-  final s = (v ?? '').trim();
-  if (s.isEmpty) return required ? 'Nomor telepon wajib diisi' : null;
-  if (!RegExp(r'^[0-9]+$').hasMatch(s)) return 'Nomor telepon hanya boleh berisi angka';
-  if (s.length < 10 || s.length > 13) return 'Nomor telepon harus 10-13 digit';
-  if (!s.startsWith('08') && !s.startsWith('628')) {
-    return 'Nomor telepon diawali 08 atau 628';
-  }
   return null;
 }
 

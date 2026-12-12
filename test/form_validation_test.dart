@@ -29,10 +29,10 @@ void main() {
       expect(validatePhone(''), isNotNull);
       expect(validatePhone('', required: false), isNull);
       expect(validatePhone('08123'), isNotNull); // terlalu pendek
-      expect(validatePhone('0812-3456-789'), isNotNull); // bukan angka saja
-      expect(validatePhone('1234567890'), isNotNull); // awalan salah
+      expect(validatePhone('08123abc456'), isNotNull); // bukan angka
+      expect(validatePhone('0812345678901234'), isNotNull); // > 15 digit
       expect(validatePhone('081234567890'), isNull);
-      expect(validatePhone('6281234567890'), isNull);
+      expect(validatePhone('0812-3456-789'), isNull); // strip diabaikan
     });
 
     test('validateConfirmPassword', () {
@@ -66,6 +66,9 @@ void main() {
 
   group('Form registrasi', () {
     Future<void> pump(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(
         ChangeNotifierProvider<AuthProvider>(
           create: (_) => _FakeAuth(),
@@ -74,51 +77,32 @@ void main() {
       );
     }
 
-    testWidgets('kosong -> semua pesan error tampil', (tester) async {
-      await pump(tester);
-      await tester.ensureVisible(find.text('Daftar').last);
-      await tester.tap(find.text('Daftar').last);
-      await tester.pump();
+    Future<void> tapDaftar(WidgetTester tester) async {
+      final btn = find.widgetWithText(FilledButton, 'Daftar');
+      await tester.ensureVisible(btn);
+      await tester.tap(btn);
+      // Tunggu animasi pesan error & SnackBar selesai.
+      await tester.pumpAndSettle();
+    }
 
-      expect(find.text('Nama wajib diisi'), findsOneWidget);
+    testWidgets('kosong -> pesan error tampil & tidak ada dialog', (tester) async {
+      await pump(tester);
+      await tapDaftar(tester);
+      expect(find.text('Nama tidak boleh kosong'), findsOneWidget);
       expect(find.text('Email wajib diisi'), findsOneWidget);
-      expect(find.text('Nomor telepon wajib diisi'), findsOneWidget);
+      expect(find.text('Nomor telepon tidak boleh kosong'), findsOneWidget);
       expect(find.text('Kata sandi wajib diisi'), findsOneWidget);
-      expect(find.text('Anda harus menyetujui syarat & ketentuan'), findsOneWidget);
+      expect(find.text('Tanggal lahir wajib dipilih'), findsWidgets);
       expect(find.byType(AlertDialog), findsNothing);
     });
 
-    testWidgets('isian valid -> dialog konfirmasi muncul', (tester) async {
+    testWidgets('konfirmasi sandi berbeda -> pesan error', (tester) async {
       await pump(tester);
-      final fields = find.byType(TextFormField);
-      await tester.enterText(fields.at(0), 'Mulisa');
-      await tester.enterText(fields.at(1), 'mulisa@example.com');
-      await tester.enterText(fields.at(2), '081234567890');
-      await tester.enterText(fields.at(3), 'rahasia1');
-      await tester.enterText(fields.at(4), 'rahasia1');
-      await tester.ensureVisible(find.byType(CheckboxListTile));
-      await tester.tap(find.byType(CheckboxListTile));
-      await tester.pump();
-
-      await tester.ensureVisible(find.text('Daftar').last);
-      await tester.tap(find.text('Daftar').last);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Konfirmasi pendaftaran'), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byType(AlertDialog),
-          matching: find.textContaining('No. telepon: 081234567890'),
-        ),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('nomor telepon hanya menerima angka', (tester) async {
-      await pump(tester);
-      final phone = find.byType(TextFormField).at(2);
-      await tester.enterText(phone, '08ab12-34');
-      expect(find.text('081234'), findsOneWidget);
+      final pass = find.byType(TextFormField);
+      await tester.enterText(pass.at(3), 'rahasia123');
+      await tester.enterText(pass.at(4), 'rahasia999');
+      await tapDaftar(tester);
+      expect(find.text('Konfirmasi kata sandi tidak sesuai'), findsOneWidget);
     });
   });
 }

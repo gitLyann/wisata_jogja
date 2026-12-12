@@ -95,7 +95,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       TextFormField(
                         controller: _passCtrl,
                         obscureText: _hidePass,
-                        validator: validatePassword,
+                        validator: validateLoginPassword,
                         textInputAction: TextInputAction.done,
                         onFieldSubmitted: (_) => _submit(),
                         decoration: InputDecoration(

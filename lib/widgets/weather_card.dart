@@ -146,6 +146,9 @@ class WeatherCard extends StatelessWidget {
                   );
                 },
               ),
+            ] else ...[
+              const SizedBox(height: 8),
+              Text('Prakiraan harian tidak tersedia', style: theme.textTheme.bodySmall),
             ],
           ],
         ),
