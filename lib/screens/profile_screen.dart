@@ -114,6 +114,32 @@ class ProfileScreen extends StatelessWidget {
                               : auth.profile!.phone),
                         ),
                         ListTile(
+                          leading: const Icon(Icons.wc),
+                          title: const Text('Jenis kelamin'),
+                          subtitle: Text((auth.profile?.gender ?? '').isEmpty
+                              ? '-'
+                              : auth.profile!.gender),
+                        ),
+                        ListTile(
+                          leading: const Icon(Icons.cake_outlined),
+                          title: const Text('Tanggal lahir'),
+                          subtitle: Text(formatDateLong(auth.profile?.birthDate ?? 0)),
+                        ),
+                        ListTile(
+                          leading: const Icon(Icons.favorite_border),
+                          title: const Text('Kategori wisata favorit'),
+                          subtitle: Text((auth.profile?.favoriteCategory ?? '').isEmpty
+                              ? '-'
+                              : auth.profile!.favoriteCategory),
+                        ),
+                        ListTile(
+                          leading: const Icon(Icons.mail_outline),
+                          title: const Text('Info event lewat email'),
+                          subtitle: Text((auth.profile?.newsletter ?? false)
+                              ? 'Berlangganan'
+                              : 'Tidak berlangganan'),
+                        ),
+                        ListTile(
                           leading: const Icon(Icons.event),
                           title: const Text('Bergabung sejak'),
                           subtitle: Text(formatDate(auth.profile?.createdAt ?? 0)),

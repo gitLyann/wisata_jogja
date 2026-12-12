@@ -136,11 +136,11 @@ lib/
 | Job 4: Widget Flutter | `MaterialApp`, `Scaffold`, `AppBar`; Stateless & Stateful; `Text`, `Image`, tombol | `app.dart`, `screens/*.dart`, `widgets/destination_image.dart` | semua |
 | Job 5: Layout dasar | `Row`, `Column`, `Container`, `Padding`, `Stack`, `Expanded` | `widgets/destination_card.dart`, `screens/detail_screen.dart` | Beranda, Detail |
 | Job 6: Responsif & reusable | `GridView`/`ListView`, 5+ custom widget, `MediaQuery`, `SafeArea` | `screens/home_screen.dart`, `widgets/*.dart` | Beranda, Wishlist |
-| Job 7 | (isi sesuai lab sheet Job 7) | - | - |
-| Job 8: Navigasi | 13 layar, named route, kirim & kembalikan data, `Drawer` | `config/app_routes.dart`, `app.dart`, `widgets/app_drawer.dart`, `screens/form_screen.dart` | semua |
+| Job 7: Form & validasi | `Form` + `GlobalKey` + `validator`, `TextFormField`/`TextEditingController` (+ `dispose`), Radio, Dropdown, Checkbox, Switch, Date picker, `AlertDialog` konfirmasi, SnackBar; sandi min. 8 karakter, telepon 10-15 digit, konfirmasi sandi | `screens/register_screen.dart` (formulir lengkap), `screens/form_screen.dart`, `screens/login_screen.dart`, `utils/helpers.dart` (validator), `utils/dialogs.dart` | Daftar, Form destinasi, Login |
+| Job 8: Navigasi | 19 layar, named route, kirim & kembalikan data, `Drawer` | `config/app_routes.dart`, `app.dart`, `widgets/app_drawer.dart`, `screens/form_screen.dart` | semua |
 | Job 9: State management | `ChangeNotifier` + `Provider` | `providers/*.dart` | semua |
 | Job 10: Penyimpanan lokal | `SharedPreferences` (tema, tampilan, ingat email, wishlist); `sqflite` (cache destinasi) | `services/prefs_service.dart`, `services/local_db_service.dart` | Pengaturan, Beranda |
-| Job 11 | (isi sesuai lab sheet Job 11) | - | - |
+| Job 11: REST API & JSON | `http` GET, status 200/404/5xx, `fromJson` ke model, `FutureBuilder` (loading, empty, error + coba lagi), Future disimpan di `initState`, tombol refresh, halaman daftar -> detail | `services/weather_service.dart`, `models/weather.dart`, `models/destination_weather.dart`, `screens/weather_list_screen.dart`, `screens/weather_detail_screen.dart` | Cuaca Destinasi (daftar & detail), Detail destinasi |
 | Job 12: Auth & Firebase | Register, login, logout; profil & data di Firestore | `services/auth_service.dart`, `services/firestore_service.dart` | Login, Daftar, Profil |
 | REST API | `http`, model `fromJson`, `FutureBuilder`, loading/error, timeout, HTTPS | `services/weather_service.dart`, `services/geocoding_service.dart`, `models/weather.dart`, `models/geo_place.dart`, `widgets/location_search_sheet.dart`, `screens/detail_screen.dart` | Detail, Form destinasi |
 

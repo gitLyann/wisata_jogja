@@ -68,11 +68,29 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> register(String name, String email, String password) async {
+  Future<bool> register({
+    required String name,
+    required String email,
+    required String password,
+    String phone = '',
+    String gender = '',
+    int birthDate = 0,
+    String favoriteCategory = '',
+    bool newsletter = false,
+  }) async {
     _setLoading(true);
     _error = null;
     try {
-      await _service.register(name: name, email: email, password: password);
+      await _service.register(
+        name: name,
+        email: email,
+        password: password,
+        phone: phone,
+        gender: gender,
+        birthDate: birthDate,
+        favoriteCategory: favoriteCategory,
+        newsletter: newsletter,
+      );
       await refreshProfile();
       return true;
     } on FirebaseAuthException catch (e) {
@@ -139,7 +157,7 @@ class AuthProvider extends ChangeNotifier {
         case 'invalid-login-credentials':
           return 'Kata sandi lama salah.';
         case 'weak-password':
-          return 'Kata sandi baru terlalu lemah (min. 6 karakter).';
+          return 'Kata sandi baru terlalu lemah.';
         case 'requires-recent-login':
           return 'Sesi sudah terlalu lama. Silakan keluar lalu masuk kembali.';
         case 'network-request-failed':

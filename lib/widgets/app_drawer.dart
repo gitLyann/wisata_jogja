@@ -45,6 +45,11 @@ class AppDrawer extends StatelessWidget {
                     onTap: () => _go(context, AppRoutes.map),
                   ),
                   ListTile(
+                    leading: const Icon(Icons.wb_sunny_outlined),
+                    title: const Text('Cuaca Destinasi'),
+                    onTap: () => _go(context, AppRoutes.weatherList),
+                  ),
+                  ListTile(
                     leading: const Icon(Icons.event),
                     title: const Text('Event & Budaya'),
                     onTap: () => _go(context, AppRoutes.events),

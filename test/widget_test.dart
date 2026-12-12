@@ -18,7 +18,10 @@ void main() {
     expect(validateEmail('a@b.com'), isNull);
     expect(validateEmail('salah'), isNotNull);
     expect(validatePassword('123'), isNotNull);
-    expect(validatePassword('123456'), isNull);
+    expect(validatePassword('1234567'), isNotNull); // minimal 8 karakter
+    expect(validatePassword('12345678'), isNull);
+    expect(validateLoginPassword(''), isNotNull);
+    expect(validateLoginPassword('abc'), isNull);
   });
 
   test('Destination toMap <-> fromJson', () {
@@ -108,5 +111,13 @@ void main() {
     expect(u.isAdmin, isTrue);
     final v = AppUser.fromMap({'name': 'B'}, uid: 'y');
     expect(v.isAdmin, isFalse);
+  });
+
+  test('validatePhone', () {
+    expect(validatePhone(''), isNotNull);
+    expect(validatePhone('08123abc456'), isNotNull); // bukan angka
+    expect(validatePhone('08123'), isNotNull); // < 10 digit
+    expect(validatePhone('081234567890'), isNull);
+    expect(validatePhone('+62 812-3456-7890'), isNull);
   });
 }

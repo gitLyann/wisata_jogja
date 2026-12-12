@@ -14,6 +14,11 @@ class AuthService {
     required String name,
     required String email,
     required String password,
+    String phone = '',
+    String gender = '',
+    int birthDate = 0,
+    String favoriteCategory = '',
+    bool newsletter = false,
   }) async {
     final cred = await _auth.createUserWithEmailAndPassword(
       email: email.trim(),
@@ -25,6 +30,11 @@ class AuthService {
       uid: user.uid,
       name: name.trim(),
       email: email.trim(),
+      phone: phone.trim(),
+      gender: gender,
+      birthDate: birthDate,
+      favoriteCategory: favoriteCategory,
+      newsletter: newsletter,
       createdAt: DateTime.now().millisecondsSinceEpoch,
     );
     await _db.collection('users').doc(user.uid).set(profile.toMap(), SetOptions(merge: true));
